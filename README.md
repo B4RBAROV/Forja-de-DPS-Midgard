@@ -14,3 +14,5 @@ O app tem:
 Tudo em português. Onde falta dado concreto, o app marca "ponto para teste" ou "dados insuficientes".
 
 Página: https://b4rbarov.github.io/Forja-de-DPS-Midgard/
+
+Atualizado em 03/12/2026 com os dados do patch 0.2.15.
