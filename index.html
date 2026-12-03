@@ -350,6 +350,16 @@ p:"Com a passiva Intimidate, Back Stab, Raid, Full Strip, Envenom, Throw Stone e
 f:"ataque próprio × (1 + 0,025 × (mín(Nv, 100) − 1) + 0,0075 × máx(0, Nv − 100))\ncópia de Plagiarism × 2",
 ex:"Nível 100: ×3,5 · nível 150: ×3,85 · nível 200: ×4,2. Back Stab (+33%), Full Strip (+50%) e Raid (+56%) também subiram no dano base.",
 src:"thief_arts.gd own_growth · player.gd skill_mult_for · skills.gd (ROGUE_COPY_DMG)"},
+{s:5,g:"bom",st:"conf",t:["sem cap","multiplicador separado"],h:"Homúnculos crescem em linha reta com o nível",
+p:"O poder dos homúnculos não usa os passos que freiam as outras habilidades: cada nível de Despertar Homunculus dá +25% de poder, para sempre (o nível conta 5 + o nível do EX). Depois de 145 níveis extras, uma habilidade comum ganha só +5% por nível. Por cima disso vêm baldes que só invocações têm: dano de invocações, poder de homúnculo, a constante 1,95 do jogo e a mutação do EX (+30% e +15% por homúnculo extra). Creator, Embrião, Pacto da Matilha e a mutação somam +1 homúnculo cada: os 4 tipos atacam juntos.",
+f:"poder = (1 + 0,25 × (nível − 1)) × (1 + dano de invocações) × (1 + poder de homúnculo) × 1,95 × (1 + 0,3 + 0,15 × extras)\ncontra chefes e elites: × 1,5 · com ASPD alta: × golpes por balanço ^ 0,35",
+ex:"Build ZM517GGA (Creator, Inferno 15, Juramento 40): Despertar Homunculus EX no nível 306 = ×77,25, contra ×23,75 de uma habilidade comum no mesmo nível. Com +604% de invocações, +260% de poder de homúnculo, 1,95 e mutação ×1,75, só os fatores de invocação dão cerca de ×6.700. Homúnculos foram 95% do dano.",
+src:"homunculus.gd _power · player.gd homun_level e homun_cap · main.gd _core_summon · HOMUN_PER_LEVEL = 0,25, HOMUN_POWER = 1,95"},
+{s:4,g:"bom",st:"teste",t:["multiplicador separado","ponto para teste"],h:"Homúnculos batem com FOR, não só com INT",
+p:"O texto do jogo diz que o homúnculo usa o ATK da arma e a INT. A INT entra no ATK base, mas o multiplicador de habilidade dos homúnculos é o físico: (base de habilidade + 0,15 × FOR efetiva) × amplificador. Por isso a área e a duração acima do limite também entram no dano deles. No GDScript isso está confirmado; o módulo nativo recebe as mesmas constantes, mas não dá para ler.",
+f:"homúnculo × (1 + excesso de área × 0,5 + excesso de duração × 0,5 + 0,15 × FOR efetiva) × amplificador",
+ex:"Na build ZM517GGA, FOR efetiva 318 com área e duração estouradas dá ×202 nas habilidades físicas, contra ×120 nas mágicas. Ponto para teste: comparar FOR e INT no Campo de Treino.",
+src:"main.gd damage_enemy (skill_mult_for) · game_data.gd skill_of_tag, _SCALE_PHYS · player.gd homun_atk"},
 {s:4,g:"bom",st:"conf",t:["sem cap"],h:"Atributos não têm teto prático",
 p:"Acima de 10 cada ponto vale metade, mas a conta segue linear até 999. O valor efetivo ainda multiplica por (1 + % de todos os atributos). FOR ou INT dão +0,15 no multiplicador de habilidade por ponto efetivo. DES reduz recarga, fortalece buffs (+5% por ponto) e agora dá duração que vira dano. SOR dá 3% de crítico e 2,5% de dano crítico por ponto.",
 f:"atributo efetivo = (mín(valor, 10) + máx(0, valor − 10) × 0,5) × (1 + % de atributos)",
@@ -526,6 +536,7 @@ const CAPS=[
 ["Movimento","12 (montado 15)","duro",""],["Corte de recarga por lançamento","35%","duro",""],
 ["Níveis extras de habilidade","nenhum","suave","dano: +20% até 5 extras, +10% até 145, +5% depois (passo padrão); outros campos ×0,95"],
 ["Marcas de Hel","nenhum","exponencial","×1,08 por marca"],["Pactos de Hel","nenhum","linear separado","+0,5 cada no balde risk_dmg"],
+["Nível do homúnculo","nenhum","linear separado","+25% de poder por nível, sem freio"],
 ["Vingança","10 golpes","duro","×1,8"],["Agonia","3 males","duro","×1,36"],["Cargas de Thor","40","duro","+40%"],
 ["Refino","+10 (+20 com Oridecon Research)","duro","+5% de dano por nível acima do seguro"],
 ["Banco do Merchant","+40%","duro","+12% a cada dezena de 10 mil zeny"],
@@ -551,6 +562,7 @@ const JOBS=[
 {c:"Swordsman",j:"Paladin",st:"guia",lv:"Intermediário",u:G+"paladin/intermediate/",core:"Martyr's Reckoning EX, Grand Cross EX ou Spear Quicken EX, Faith",pac:"Graça, Agonia, Sobrecarga ou Vingança",at:"DES e VIT",dano:"Ataque básico 64–67%, sangramento 25–27%",cod:"Classe ×1,2. Rework confirmado no código: Grand Cross, Holy Cross e Shield Boomerang escalam com 0,5 × FOR ou INT + vida; +15% por grau do escudo; Martyr ×2; Holy Cross EX marca +50%; bloqueio reflete 50%. A build do guia é anterior: ponto para teste.",pat:"0.2.15"},
 {c:"Thief",j:"Stalker",st:"guia",lv:"Iniciante",u:G+"stalker/beginner/",core:"Double Strafe, Enchant Deadly Poison, Reject Sword, Full Strip, Preserve",pac:"Fúria, Sangue, Agonia",at:"FOR e AGI, depois DES e SOR",dano:"Não informado",cod:"Classe ×1,4. Código 0.2.15: com Intimidate, Back Stab, Raid, Full Strip, Envenom, Throw Stone e Double Strafe multiplicam pelo nível base (Nv 100 ×3,5, Nv 200 ×4,2); cópias de Plagiarism ×2; Intimidate +20% (+10% por nível) e vale para veneno e sangramento. Dados insuficientes para Inferno 15.",pat:"0.2.15"},
 {c:"Merchant",j:"Creator",st:"guia",lv:"Iniciante",u:G+"creator/beginner/",core:"Acid Terror, Demonstration, Acid Demonstration, Mammonite",pac:"Fúria",at:"FOR e DES (ou INT e DES para homúnculo)",dano:"Não informado",cod:"Classe ×1,4. Sem build de Inferno: dados insuficientes.",pat:"0.2.15"},
+{c:"Merchant",j:"Creator (homúnculos)",st:"guia",share:1,lv:"Inferno 15, Juramento 40, modo infinito, vitória",u:"https://midgardsurvivors.com/build/#ZM517GGA",core:"Despertar Homunculus EX 301 (4 homúnculos), Criar Monstro Planta EX 169, Signum Crucis 208 (cópia), Grito de Guerra 88, Bioética 26, Chemical Protection 61",pac:"Pastor, Matilha, Graça; 13 Pactos de Hel e 16 Marcas de Hel",at:"DES 190, FOR 164, SOR 162, VIT 111, AGI 95, INT 71 (+216% em todos os atributos)",dano:"Homúnculos 95% (Filir 42%, Vanilmirth 31%, Amistr 17%, Lif 5%), plantas 4%",cod:"Classe ×1,4. Homúnculos crescem +25% por nível sem freio (nível 306 = ×77). Embrião, Matilha, Creator e a mutação levam os 4 homúnculos de uma vez (mutação ×1,75). Baldes só de invocação: +604% de dano de invocações (Pastor, Matilha, Biscoito de Mel, cartas Osíris e Pé-Grande, Kafra), poder de homúnculo +260% (Bioética, Alma de Paracelsus Mace, Embrião) e ×1,5 em chefes. O multiplicador deles é físico (FOR ×202 com área e duração estouradas). Signum Crucis no nível 208 faz os monstros receberem ×68,8. Itens: Embrião, Alma de Paracelsus Mace, conjunto de Odin, Asas de Hel, Anel de Diabolus.",pat:"0.2.15"},
 {c:"Swordsman",j:"Lord Knight",st:"teste",core:"Spiral Pierce, Bowling Bash, Aura Blade, Berserk",cod:"Classe ×2,1 (segunda maior). Código 0.2.15: Two-Hand Mastery (golpe extra de 30% no básico), Berserk (+ASPD e dano básico, vida máx. ÷2), Spear Mastery (até 5 cargas: lançadas +6% e todas as habilidades +2% por carga), lança na mão ×1,5, Spiral +6% por refino, Gigantic Lance +50% no Spiral e a lendária Muramasa."},
 {c:"Mage",j:"Professor",st:"teste",core:"Earth Spike, Heaven's Drive, Double Casting, Dragonology",cod:"Classe ×2,3, Dragonology como multiplicador à parte e até 4 cópias de lançamento. Earth Spike e Heaven's Drive com dano dobrado e níveis extras dando o dobro no dano."},
 {c:"Mage",j:"High Wizard",st:"teste",core:"Bolts EX, Storm Gust, Recognized Spell",cod:"Classe ×1,3. Recognized Spell transforma recarga em dano. Bolt EX com passo 0,3, que o 0.2.15 dobra (0,6)."},
@@ -569,6 +581,7 @@ const PATTERNS=[
 "Rota de Hel (Marcas e Pactos de Hel) nas runs de recorde: dois multiplicadores sem teto.",
 "Kathryne Keyron e Angeling (+1 projétil ou golpe) em quase todas as cabeças e armaduras; Vitata e Nine Tail nos acessórios e capas.",
 "Ordem de melhoria repetida pelos autores: refino +10, depois grau, depois Star Potential, depois Asas de Hel.",
+"Build de homúnculos (Creator ZM517GGA): o nível do homúnculo cresce em linha reta e soma baldes só de invocação. Os mesmos baldes (Pastor, Matilha, Biscoito de Mel, cartas Osíris e Pé-Grande) servem a Spirit Handler, Sniper (falcão) e plantas.",
 "Ninguém cita o crítico acima de 100%, a área convertida em dano nem a duração convertida em dano (nova no 0.2.15): espaço para testar."
 ];
 const FORUM=[
@@ -611,6 +624,16 @@ p:"With the Intimidate passive, Rogue/Stalker's Back Stab, Raid, Full Strip, Env
 f:"own attack × (1 + 0.025 × (min(Lv, 100) − 1) + 0.0075 × max(0, Lv − 100))\nPlagiarism copy × 2",
 ex:"Level 100: ×3.5 · level 150: ×3.85 · level 200: ×4.2. Back Stab (+33%), Full Strip (+50%) and Raid (+56%) also got higher base damage.",
 src:"thief_arts.gd own_growth · player.gd skill_mult_for · skills.gd (ROGUE_COPY_DMG)"},
+{h:"Homunculi grow in a straight line with level",
+p:"Homunculus power does not use the steps that slow down other skills: each Call Homunculus level gives +25% power, forever (the level counts 5 + the EX level). After 145 extra levels, a regular skill gains only +5% per level. On top of that come buckets only summons have: summon damage, homunculus power, the game's 1.95 constant and the EX mutation (+30% and +15% per extra homunculus). Creator, Embryo, Pack Pact and the mutation each add +1 homunculus: all 4 types attack together.",
+f:"power = (1 + 0.25 × (level − 1)) × (1 + summon damage) × (1 + homunculus power) × 1.95 × (1 + 0.3 + 0.15 × extras)\nvs bosses and elites: × 1.5 · with high ASPD: × hits per swing ^ 0.35",
+ex:"Build ZM517GGA (Creator, Inferno 15, Oath 40): Call Homunculus EX at level 306 = ×77.25, against ×23.75 for a regular skill at the same level. With +604% summon damage, +260% homunculus power, 1.95 and mutation ×1.75, the summon factors alone give about ×6,700. Homunculi were 95% of the damage.",
+src:"homunculus.gd _power · player.gd homun_level and homun_cap · main.gd _core_summon · HOMUN_PER_LEVEL = 0.25, HOMUN_POWER = 1.95"},
+{h:"Homunculi hit with STR, not just INT",
+p:"The game text says the homunculus uses weapon ATK and INT. INT goes into base ATK, but the homunculus skill multiplier is the physical one: (skill base + 0.15 × effective STR) × amplifier. That is why area and duration above the cap also feed their damage. This is confirmed in the GDScript; the native module gets the same constants but can't be read.",
+f:"homunculus × (1 + area excess × 0.5 + duration excess × 0.5 + 0.15 × effective STR) × amplifier",
+ex:"In build ZM517GGA, effective STR 318 with overflowing area and duration gives ×202 on physical skills, against ×120 on magic ones. Point to test: compare STR and INT in the Training Ground.",
+src:"main.gd damage_enemy (skill_mult_for) · game_data.gd skill_of_tag, _SCALE_PHYS · player.gd homun_atk"},
 {h:"Stats have no practical ceiling",
 p:"Above 10 each point is worth half, but the math stays linear up to 999. The effective value is then multiplied by (1 + % all stats). STR or INT give +0.15 to the skill multiplier per effective point. DEX cuts cooldown, strengthens buffs (+5% per point) and now gives duration that turns into damage. LUK gives 3% crit and 2.5% crit damage per point.",
 f:"effective stat = (min(value, 10) + max(0, value − 10) × 0.5) × (1 + % stats)",
@@ -784,6 +807,7 @@ CAPS:[
 ["Movement","12 (mounted 15)","hard",""],["Cooldown cut per cast","35%","hard",""],
 ["Extra skill levels","none","soft","damage: +20% up to 5 extra, +10% up to 145, +5% after (default step); other fields ×0.95"],
 ["Hel Marks","none","exponential","×1.08 per mark"],["Hel Pacts","none","linear, separate","+0.5 each in the risk_dmg bucket"],
+["Homunculus level","none","linear, separate","+25% power per level, no slowdown"],
 ["Vengeance","10 hits","hard","×1.8"],["Agony","3 ailments","hard","×1.36"],["Thor stacks","40","hard","+40%"],
 ["Refine","+10 (+20 with Oridecon Research)","hard","+5% damage per level above safe"],
 ["Merchant bank","+40%","hard","+12% per 10,000 zeny"],
@@ -806,6 +830,7 @@ JOBS:[
 {lv:"Intermediate",core:"Martyr's Reckoning EX, Grand Cross EX or Spear Quicken EX, Faith",pac:"Grace, Agony, Overload or Vengeance",at:"DEX and VIT",dano:"Basic attack 64–67%, bleed 25–27%",cod:"Class ×1.2. Rework confirmed in the code: Grand Cross, Holy Cross and Shield Boomerang scale with 0.5 × STR or INT + HP; +15% per shield grade; Martyr ×2; Holy Cross EX mark +50%; block reflects 50%. The guide's build predates it: point to test."},
 {lv:"Beginner",core:"Double Strafe, Enchant Deadly Poison, Reject Sword, Full Strip, Preserve",pac:"Frenzy, Blood, Agony",at:"STR and AGI, then DEX and LUK",dano:"Not given",cod:"Class ×1.4. 0.2.15 code: with Intimidate, Back Stab, Raid, Full Strip, Envenom, Throw Stone and Double Strafe multiply by base level (Lv 100 ×3.5, Lv 200 ×4.2); Plagiarism copies ×2; Intimidate +20% (+10% per level) and applies to poison and bleed. Insufficient data for Inferno 15."},
 {lv:"Beginner",core:"Acid Terror, Demonstration, Acid Demonstration, Mammonite",pac:"Frenzy",at:"STR and DEX (or INT and DEX for homunculus)",dano:"Not given",cod:"Class ×1.4. No Inferno build: insufficient data."},
+{lv:"Inferno 15, Oath 40, endless mode, victory",core:"Call Homunculus EX 301 (4 homunculi), Bio Cannibalize EX 169, Signum Crucis 208 (copy), Loud Exclamation 88, Bioethics 26, Chemical Protection 61",pac:"Shepherd, Pack, Grace; 13 Hel Pacts and 16 Hel Marks",at:"DEX 190, STR 164, LUK 162, VIT 111, AGI 95, INT 71 (+216% all stats)",dano:"Homunculi 95% (Filir 42%, Vanilmirth 31%, Amistr 17%, Lif 5%), plants 4%",cod:"Class ×1.4. Homunculi grow +25% per level with no slowdown (level 306 = ×77). Embryo, Pack, Creator and the mutation bring all 4 homunculi at once (mutation ×1.75). Summon-only buckets: +604% summon damage (Shepherd, Pack, Honey Pastry, Osiris and Bigfoot cards, Kafra), homunculus power +260% (Bioethics, Paracelsus Mace Soul, Embryo) and ×1.5 on bosses. Their multiplier is physical (STR ×202 with overflowing area and duration). Signum Crucis at level 208 makes monsters take ×68.8. Items: Embryo, Paracelsus Mace Soul, Odin set, Hel Wings, Diabolus Ring."},
 {core:"Spiral Pierce, Bowling Bash, Aura Blade, Berserk",cod:"Class ×2.1 (second highest). 0.2.15 code: Two-Hand Mastery (extra 30% hit on basic), Berserk (+ASPD and basic damage, max HP ÷2), Spear Mastery (up to 5 stacks: thrusts +6% and all skills +2% per stack), spear in hand ×1.5, Spiral +6% per refine, Gigantic Lance +50% on Spiral and the legendary Muramasa."},
 {core:"Earth Spike, Heaven's Drive, Double Casting, Dragonology",cod:"Class ×2.3, Dragonology as a separate multiplier and up to 4 cast copies. Earth Spike and Heaven's Drive with doubled damage, and extra levels giving double on damage."},
 {core:"Bolts EX, Storm Gust, Recognized Spell",cod:"Class ×1.3. Recognized Spell turns cooldown into damage. Bolt EX with a 0.3 step, which 0.2.15 doubles (0.6)."},
@@ -824,6 +849,7 @@ PATTERNS:[
 "Hel route (Hel Marks and Pacts) in record runs: two multipliers with no ceiling.",
 "Kathryne Keyron and Angeling (+1 projectile or hit) in almost every head and armor slot; Vitata and Nine Tail on accessories and capes.",
 "Upgrade order the authors repeat: refine +10, then grade, then Star Potential, then Hel Wings.",
+"Homunculus build (Creator ZM517GGA): homunculus level grows in a straight line and stacks summon-only buckets. The same buckets (Shepherd, Pack, Honey Pastry, Osiris and Bigfoot cards) serve Spirit Handler, Sniper (falcon) and plants.",
 "Nobody mentions crit above 100%, area turned into damage, or duration turned into damage (new in 0.2.15): room to test."
 ],
 FORUM:[
@@ -867,6 +893,16 @@ p:"Con la pasiva Intimidate, Back Stab, Raid, Full Strip, Envenom, Throw Stone y
 f:"ataque propio × (1 + 0,025 × (mín(Nv, 100) − 1) + 0,0075 × máx(0, Nv − 100))\ncopia de Plagiarism × 2",
 ex:"Nivel 100: ×3,5 · nivel 150: ×3,85 · nivel 200: ×4,2. Back Stab (+33%), Full Strip (+50%) y Raid (+56%) también subieron de daño base.",
 src:"thief_arts.gd own_growth · player.gd skill_mult_for · skills.gd (ROGUE_COPY_DMG)"},
+{h:"Los homúnculos crecen en línea recta con el nivel",
+p:"El poder de los homúnculos no usa los pasos que frenan a las demás habilidades: cada nivel de Despertar Homunculus da +25% de poder, para siempre (el nivel cuenta 5 + el nivel del EX). Después de 145 niveles extra, una habilidad común gana solo +5% por nivel. Encima vienen baldes que solo tienen las invocaciones: daño de invocaciones, poder de homúnculo, la constante 1,95 del juego y la mutación del EX (+30% y +15% por homúnculo extra). Creator, Embrión, Pacto de la Manada y la mutación suman +1 homúnculo cada uno: los 4 tipos atacan juntos.",
+f:"poder = (1 + 0,25 × (nivel − 1)) × (1 + daño de invocaciones) × (1 + poder de homúnculo) × 1,95 × (1 + 0,3 + 0,15 × extras)\ncontra jefes y élites: × 1,5 · con ASPD alta: × golpes por balanceo ^ 0,35",
+ex:"Build ZM517GGA (Creator, Infierno 15, Juramento 40): Despertar Homunculus EX en nivel 306 = ×77,25, contra ×23,75 de una habilidad común en el mismo nivel. Con +604% de invocaciones, +260% de poder de homúnculo, 1,95 y mutación ×1,75, solo los factores de invocación dan cerca de ×6.700. Los homúnculos hicieron el 95% del daño.",
+src:"homunculus.gd _power · player.gd homun_level y homun_cap · main.gd _core_summon · HOMUN_PER_LEVEL = 0,25, HOMUN_POWER = 1,95"},
+{h:"Los homúnculos pegan con FUE, no solo con INT",
+p:"El texto del juego dice que el homúnculo usa el ATK del arma y la INT. La INT entra en el ATK base, pero el multiplicador de habilidad de los homúnculos es el físico: (base de habilidad + 0,15 × FUE efectiva) × amplificador. Por eso el área y la duración por encima del tope también entran en su daño. En el GDScript está confirmado; el módulo nativo recibe las mismas constantes, pero no se puede leer.",
+f:"homúnculo × (1 + exceso de área × 0,5 + exceso de duración × 0,5 + 0,15 × FUE efectiva) × amplificador",
+ex:"En la build ZM517GGA, FUE efectiva 318 con área y duración desbordadas da ×202 en las habilidades físicas, contra ×120 en las mágicas. Punto a probar: comparar FUE e INT en el Campo de entrenamiento."   ,
+src:"main.gd damage_enemy (skill_mult_for) · game_data.gd skill_of_tag, _SCALE_PHYS · player.gd homun_atk"},
 {h:"Los atributos no tienen techo práctico",
 p:"Por encima de 10 cada punto vale la mitad, pero la cuenta sigue lineal hasta 999. El valor efectivo además se multiplica por (1 + % de todos los atributos). FUE o INT dan +0,15 al multiplicador de habilidad por punto efectivo. DES reduce la recarga, refuerza los buffs (+5% por punto) y ahora da duración que se convierte en daño. SUE da 3% de crítico y 2,5% de daño crítico por punto.",
 f:"atributo efectivo = (mín(valor, 10) + máx(0, valor − 10) × 0,5) × (1 + % de atributos)",
@@ -1040,6 +1076,7 @@ CAPS:[
 ["Movimiento","12 (montado 15)","duro",""],["Corte de recarga por lanzamiento","35%","duro",""],
 ["Niveles extra de habilidad","ninguno","suave","daño: +20% hasta 5 extra, +10% hasta 145, +5% después (paso estándar); otros campos ×0,95"],
 ["Marcas de Hel","ninguno","exponencial","×1,08 por marca"],["Pactos de Hel","ninguno","lineal aparte","+0,5 cada uno en el balde risk_dmg"],
+["Nivel del homúnculo","ninguno","lineal aparte","+25% de poder por nivel, sin freno"],
 ["Venganza","10 golpes","duro","×1,8"],["Agonía","3 males","duro","×1,36"],["Cargas de Thor","40","duro","+40%"],
 ["Refino","+10 (+20 con Oridecon Research)","duro","+5% de daño por nivel por encima del seguro"],
 ["Banco del Merchant","+40%","duro","+12% por cada 10 mil zeny"],
@@ -1062,6 +1099,7 @@ JOBS:[
 {lv:"Intermedio",core:"Martyr's Reckoning EX, Grand Cross EX o Spear Quicken EX, Faith",pac:"Gracia, Agonía, Sobrecarga o Venganza",at:"DES y VIT",dano:"Ataque básico 64–67%, sangrado 25–27%",cod:"Clase ×1,2. Rework confirmado en el código: Grand Cross, Holy Cross y Shield Boomerang escalan con 0,5 × FUE o INT + vida; +15% por grado del escudo; Martyr ×2; Holy Cross EX marca +50%; el bloqueo refleja 50%. La build de la guía es anterior: punto a probar."},
 {lv:"Principiante",core:"Double Strafe, Enchant Deadly Poison, Reject Sword, Full Strip, Preserve",pac:"Furia, Sangre, Agonía",at:"FUE y AGI, luego DES y SUE",dano:"No informado",cod:"Clase ×1,4. Código 0.2.15: con Intimidate, Back Stab, Raid, Full Strip, Envenom, Throw Stone y Double Strafe se multiplican por el nivel base (Nv 100 ×3,5, Nv 200 ×4,2); copias de Plagiarism ×2; Intimidate +20% (+10% por nivel) y vale para veneno y sangrado. Datos insuficientes para Infierno 15."},
 {lv:"Principiante",core:"Acid Terror, Demonstration, Acid Demonstration, Mammonite",pac:"Furia",at:"FUE y DES (o INT y DES para homúnculo)",dano:"No informado",cod:"Clase ×1,4. Sin build de Infierno: datos insuficientes."},
+{lv:"Infierno 15, Juramento 40, modo infinito, victoria",core:"Despertar Homunculus EX 301 (4 homúnculos), Criar Monstro Planta EX 169, Signum Crucis 208 (copia), Grito de Guerra 88, Bioética 26, Chemical Protection 61",pac:"Pastor, Manada, Gracia; 13 Pactos de Hel y 16 Marcas de Hel",at:"DES 190, FUE 164, SUE 162, VIT 111, AGI 95, INT 71 (+216% en todos los atributos)",dano:"Homúnculos 95% (Filir 42%, Vanilmirth 31%, Amistr 17%, Lif 5%), plantas 4%",cod:"Clase ×1,4. Los homúnculos crecen +25% por nivel sin freno (nivel 306 = ×77). Embrión, Manada, Creator y la mutación traen los 4 homúnculos a la vez (mutación ×1,75). Baldes solo de invocación: +604% de daño de invocaciones (Pastor, Manada, Galleta de Miel, cartas Osiris y Pie Grande, Kafra), poder de homúnculo +260% (Bioética, Alma de Paracelsus Mace, Embrión) y ×1,5 en jefes. Su multiplicador es físico (FUE ×202 con área y duración desbordadas). Signum Crucis en nivel 208 hace que los monstruos reciban ×68,8. Objetos: Embrión, Alma de Paracelsus Mace, conjunto de Odín, Alas de Hel, Anillo de Diabolus."},
 {core:"Spiral Pierce, Bowling Bash, Aura Blade, Berserk",cod:"Clase ×2,1 (la segunda mayor). Código 0.2.15: Two-Hand Mastery (golpe extra del 30% en el básico), Berserk (+ASPD y daño básico, vida máx. ÷2), Spear Mastery (hasta 5 cargas: lanzadas +6% y todas las habilidades +2% por carga), lanza en la mano ×1,5, Spiral +6% por refino, Gigantic Lance +50% en el Spiral y la legendaria Muramasa."},
 {core:"Earth Spike, Heaven's Drive, Double Casting, Dragonology",cod:"Clase ×2,3, Dragonology como multiplicador aparte y hasta 4 copias de lanzamiento. Earth Spike y Heaven's Drive con daño duplicado y niveles extra que dan el doble en el daño."},
 {core:"Bolts EX, Storm Gust, Recognized Spell",cod:"Clase ×1,3. Recognized Spell convierte recarga en daño. Bolt EX con paso 0,3, que el 0.2.15 duplica (0,6)."},
@@ -1080,6 +1118,7 @@ PATTERNS:[
 "Ruta de Hel (Marcas y Pactos de Hel) en las partidas de récord: dos multiplicadores sin techo.",
 "Kathryne Keyron y Angeling (+1 proyectil o golpe) en casi todos los cascos y armaduras; Vitata y Nine Tail en accesorios y capas.",
 "Orden de mejora que repiten los autores: refino +10, luego grado, luego Star Potential, luego Alas de Hel.",
+"Build de homúnculos (Creator ZM517GGA): el nivel del homúnculo crece en línea recta y suma baldes solo de invocación. Los mismos baldes (Pastor, Manada, Galleta de Miel, cartas Osiris y Pie Grande) sirven a Spirit Handler, Sniper (halcón) y plantas.",
 "Nadie menciona el crítico por encima de 100%, el área convertida en daño ni la duración convertida en daño (nueva en el 0.2.15): espacio para probar."
 ],
 FORUM:[
@@ -1127,7 +1166,7 @@ ST:{conf:"confirmado no código",mudou:"mudou no 0.2.15",teste:"ponto para teste
 gb:{bom:"bom para o jogador",ruim:"ruim / armadilha",neutro:"neutro"},
 none:"Nada com esse filtro.",summary:"(resumo)",changed:"mudou no",before:"Antes:",
 count:(a,b)=>`${a} de ${b} entradas`,more300:" (mostrando 300; refine a busca)",was:"era",
-pub:"build publicada",madeIn:"feita no patch",core:"Núcleo:",pacts:"Pactos:",attrs:"Atributos:",dmgFrom:"De onde vem o dano:",inCode:"No código:",openGuide:"Abrir guia",
+shared:"build compartilhada",openBuild:"Abrir build",pub:"build publicada",madeIn:"feita no patch",core:"Núcleo:",pacts:"Pactos:",attrs:"Atributos:",dmgFrom:"De onde vem o dano:",inCode:"No código:",openGuide:"Abrir guia",
 test:"ponto para teste",noBuild:"sem build publicada no patch atual: dados insuficientes",start:"Por onde começar:",suggest:"O que o código e os patches sugerem:",
 forum:{bom:"usado",aviso:"desatualizado",falta:"dados insuficientes"},
 nojob:"Sem job / base",perS:" /s",exc:"exc.",load:"Carregar",del:"Apagar",buildN:"Build ",
@@ -1148,7 +1187,7 @@ ST:{conf:"confirmed in the code",mudou:"changed in 0.2.15",teste:"point to test"
 gb:{bom:"good for the player",ruim:"bad / trap",neutro:"neutral"},
 none:"Nothing matches this filter.",summary:"(summary)",changed:"changed in",before:"Before:",
 count:(a,b)=>`${a} of ${b} entries`,more300:" (showing 300; refine the search)",was:"was",
-pub:"published build",madeIn:"made in patch",core:"Core:",pacts:"Pacts:",attrs:"Stats:",dmgFrom:"Where the damage comes from:",inCode:"In the code:",openGuide:"Open guide",
+shared:"shared build",openBuild:"Open build",pub:"published build",madeIn:"made in patch",core:"Core:",pacts:"Pacts:",attrs:"Stats:",dmgFrom:"Where the damage comes from:",inCode:"In the code:",openGuide:"Open guide",
 test:"point to test",noBuild:"no build published for the current patch: insufficient data",start:"Where to start:",suggest:"What the code and patches suggest:",
 forum:{bom:"used",aviso:"outdated",falta:"insufficient data"},
 nojob:"No job / base",perS:" /s",exc:"excess",load:"Load",del:"Delete",buildN:"Build ",
@@ -1169,7 +1208,7 @@ ST:{conf:"confirmado en el código",mudou:"cambió en el 0.2.15",teste:"punto a 
 gb:{bom:"bueno para el jugador",ruim:"malo / trampa",neutro:"neutro"},
 none:"Nada con ese filtro.",summary:"(resumen)",changed:"cambió en el",before:"Antes:",
 count:(a,b)=>`${a} de ${b} entradas`,more300:" (mostrando 300; afina la búsqueda)",was:"era",
-pub:"build publicada",madeIn:"hecha en el parche",core:"Núcleo:",pacts:"Pactos:",attrs:"Atributos:",dmgFrom:"De dónde sale el daño:",inCode:"En el código:",openGuide:"Abrir guía",
+shared:"build compartida",openBuild:"Abrir build",pub:"build publicada",madeIn:"hecha en el parche",core:"Núcleo:",pacts:"Pactos:",attrs:"Atributos:",dmgFrom:"De dónde sale el daño:",inCode:"En el código:",openGuide:"Abrir guía",
 test:"punto a probar",noBuild:"sin build publicada en el parche actual: datos insuficientes",start:"Por dónde empezar:",suggest:"Lo que sugieren el código y los parches:",
 forum:{bom:"usado",aviso:"desactualizado",falta:"datos insuficientes"},
 nojob:"Sin job / base",perS:" /s",exc:"exc.",load:"Cargar",del:"Borrar",buildN:"Build ",
@@ -1232,7 +1271,7 @@ function renderCls(){const T=t();$("#clsRows").innerHTML=DATA.classes.map(c=>{co
 
 /* builds */
 function renderJobs(){const f=$("#jf").value,T=t();
-$("#buildCards").innerHTML=C().JOBS.filter(j=>!f||j.st===f).map(j=>j.st==="guia"?`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(j.j)}</h3><span class="st st-conf">${T.pub}</span></div><div class="note">${esc(j.c)} · ${esc(j.lv)} · ${T.madeIn} ${esc(LANG==="en"?j.pat.replace(" a "," to "):j.pat)}</div><ul><li><b>${T.core}</b> ${esc(j.core)}</li><li><b>${T.pacts}</b> ${esc(j.pac)}</li><li><b>${T.attrs}</b> ${esc(j.at)}</li><li><b>${T.dmgFrom}</b> ${esc(j.dano)}</li></ul><p class="note" style="margin-top:8px"><b style="color:var(--accent)">${T.inCode}</b> ${esc(j.cod)}</p><p class="note"><a href="${j.u}" target="_blank" rel="noopener">${T.openGuide}</a></p></div>`
+$("#buildCards").innerHTML=C().JOBS.filter(j=>!f||j.st===f).map(j=>j.st==="guia"?`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(j.j)}</h3><span class="st st-conf">${j.share?T.shared:T.pub}</span></div><div class="note">${esc(j.c)} · ${esc(j.lv)} · ${T.madeIn} ${esc(LANG==="en"?j.pat.replace(" a "," to "):j.pat)}</div><ul><li><b>${T.core}</b> ${esc(j.core)}</li><li><b>${T.pacts}</b> ${esc(j.pac)}</li><li><b>${T.attrs}</b> ${esc(j.at)}</li><li><b>${T.dmgFrom}</b> ${esc(j.dano)}</li></ul><p class="note" style="margin-top:8px"><b style="color:var(--accent)">${T.inCode}</b> ${esc(j.cod)}</p><p class="note"><a href="${j.u}" target="_blank" rel="noopener">${j.share?T.openBuild:T.openGuide}</a></p></div>`
 :`<div class="panel dashed"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(j.j)}</h3><span class="st st-teste">${T.test}</span></div><div class="note">${esc(j.c)} · ${T.noBuild}</div><ul><li><b>${T.start}</b> ${esc(j.core)}</li></ul><p class="note" style="margin-top:8px"><b style="color:var(--accent)">${T.suggest}</b> ${esc(j.cod)}</p></div>`).join("")}
 $("#jf").oninput=renderJobs;
 function renderMisc(){const T=t(),c=C();
