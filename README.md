@@ -11,7 +11,7 @@ O app tem:
 - **Fontes de bônus:** 500 entradas.
 - **Glossário.**
 
-Tudo em português. Onde falta dado concreto, o app marca "ponto para teste" ou "dados insuficientes".
+Disponível em português, inglês e espanhol (botões PT, EN e ES no topo). Onde falta dado concreto, o app marca "ponto para teste" ou "dados insuficientes".
 
 Página: https://b4rbarov.github.io/Forja-de-DPS-Midgard/
 
