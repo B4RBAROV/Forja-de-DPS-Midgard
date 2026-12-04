@@ -118,8 +118,7 @@ pre.f{font:12.5px/1.5 var(--f-mono);background:var(--bg);border:1px solid var(--
 .lang button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .tbl{overflow-x:auto;margin:8px 0 12px;border:1px solid var(--line);border-radius:4px;scrollbar-width:thin}.tbl table{min-width:600px}.tbl td.mono{white-space:normal;overflow-wrap:anywhere;font-size:12.5px}.tbl .pill{white-space:normal;text-transform:none;letter-spacing:0;margin-top:4px}.p-warn{color:var(--warn)}#impBox,#readBox{margin-bottom:16px}#readBox h3{margin:18px 0 6px}#impMsg:empty{display:none}
 </style>
-</head><body>
-<div class="wrap">
+</head><body><div class="wrap">
 <header class="top">
   <h1>Forja de DPS Midgard<small>Fórmulas, caps e abusos de dano extraídos dos scripts de Midgard Survivors</small></h1>
   <div class="hdr-r"><span class="ver">atualizado em 04/12/2026</span><div class="lang" role="group" aria-label="Idioma · Language · Idioma"><button type="button" data-lang="pt" aria-pressed="true" title="Português">PT</button><button type="button" data-lang="en" aria-pressed="false" title="English">EN</button><button type="button" data-lang="es" aria-pressed="false" title="Español">ES</button></div></div>
@@ -289,8 +288,9 @@ pre.f{font:12.5px/1.5 var(--f-mono);background:var(--bg);border:1px solid var(--
 <section id="builds" role="tabpanel" hidden>
   <h2>Top Builds: a melhor build de cada classe no patch atual</h2>
   <p class="lead">O máximo de desempenho que acreditamos que dá para tirar de cada classe neste patch, a partir das builds compartilhadas, dos testes no jogo, dos dados do Laboratório e da nossa base de cálculo. Classes sem base suficiente trazem o que o código sugere: são pontos para teste, não builds validadas.</p>
-  <div class="row" style="margin-bottom:10px"><label class="f" style="flex:0 1 220px">Classe<select id="jc"><option value="">Todas as classes</option></select></label><label class="f" style="flex:0 1 220px">Situação<select id="jf"><option value="">Todas</option><option value="guia">Com build publicada</option><option value="teste">Sem build (ponto para teste)</option></select></label></div>
-  <div class="cards3" id="buildCards"></div>
+  <p class="note" id="topLead"></p>
+  <div id="topNav" class="row" style="gap:6px;margin:8px 0 14px;flex-wrap:wrap"></div>
+  <div id="topCard"></div>
   <h3 style="margin-top:22px">O que as builds de topo têm em comum</h3>
   <div class="panel"><ul id="patterns" style="margin:0;padding-left:18px"></ul></div>
   <h3 style="margin-top:22px">Fóruns e comunidade</h3>
@@ -1391,6 +1391,334 @@ FORUM:[
 ["YouTube","Hay videos de partidas (ej.: Kagerou Infierno 15 Juramento 37, parche 0.2.5), pero antiguos."]
 ]
 };
+/* Top Builds: uma build por classe base, a de maior dano possivel (DPS contra chefe, multiplicadores de MVP incluidos).
+   Fonte de cada uma: mapa/classes/*.md, mapa/padroes-do-jogo.md, builds/*.md. Nomes de item, carta e habilidade = nomes do jogo.
+   conf: "conf" = run real analisada; "est" = guia publico + nossa base, sem run analisada; "teste" = so o codigo, ponto para teste. */
+const TOP_PATCH="0.2.15";
+const TOPN={
+pact:{grace:["Graça","Grace","Gracia"],agony:["Agonia","Agony","Agonía"],affinity:["Afinidade","Affinity","Afinidad"],overload:["Sobrecarga","Overload","Sobrecarga"],vengeance:["Vingança","Vengeance","Venganza"],bond:["Vínculo","Bond","Vínculo"],pack:["Matilha","Pack","Manada"],glacial:["Glacial","Glacial","Glacial"],rupture:["Ruptura","Rupture","Ruptura"],blood:["Sangue","Blood","Sangre"],obsession:["Obsessão","Obsession","Obsesión"],devotion:["Devoção","Devotion","Devoción"]},
+food:{mastela_wine:["Vinho de Mastela","Mastela Fruit Wine","Vino de Mastela"],immortal_stew:["Cozido Imortal","Immortal Stew","Estofado Inmortal"],hwergelmir_tonic:["Tônico de Hwergelmir","Hwergelmir's Tonic","Tónico de Hwergelmir"],siroma_tea:["Chá Gelado de Siroma","Siroma Iced Tea","Té Helado de Siroma"],honey_pastry:["Biscoito de Mel","Honey Pastry","Pastel de Miel"],lucky_soup:["Sopa da Sorte","Lucky Soup","Sopa de la Suerte"],steamed_tongue:["Língua no Vapor","Steamed Tongue","Lengua al Vapor"]},
+foodFx:{mastela_wine:["curas +40%, buffs +25%","heals +40%, buffs +25%","curas +40%, buffs +25%"],immortal_stew:["+1 de vida máxima por abate","+1 max HP per kill","+1 de vida máxima por muerte"],hwergelmir_tonic:["habilidades +8% de dano, +6% de recarga e área","skills +8% damage, +6% cooldown and area","habilidades +8% de daño, +6% de recarga y área"],siroma_tea:["enche o Aguante e alonga os estados","fills Poise and lengthens ailments","llena el Aguante y alarga los estados"],honey_pastry:["invocações +50%","summons +50%","invocaciones +50%"],lucky_soup:["+4% de crítico, +15% de dano crítico","+4% crit, +15% crit damage","+4% de crítico, +15% de daño crítico"],steamed_tongue:["ataque básico","basic attack","ataque básico"]},
+kafra:{pride:["Orgulho dos MVPs","MVP Pride","Orgullo de los MVP"],doom:["Sentença de Morte","Death Sentence","Sentencia de muerte"]},
+set:{odin_grace:["Graça de Odin","Odin's Grace","Gracia de Odín"],bradium_set:["Bradium","Bradium","Bradium"],diabolus_venom:["Diabolus: Veneno","Diabolus: Venom","Diabolus: Veneno"],morpheus_dream:["Sonho de Morfeu","Morpheus's Dream","Sueño de Morfeo"],paracelsus_lab:["Laboratório de Paracelso","Paracelsus Lab","Laboratorio de Paracelso"],vampire_blood:["Sangue Vampírico","Vampire Blood","Sangre Vampírica"],flame_rings:["Anéis de Chama","Flame Rings","Anillos de Llama"],bloody_oath:["Juramento Sangrento","Bloody Oath","Juramento Sangriento"],thor_wrath:["Ira de Thor","Thor's Wrath","Ira de Thor"],freya_tears:["Lágrimas de Freya","Freya's Tears","Lágrimas de Freya"]},
+wings:["Asas de Hel","Wings of Hel","Alas de Hel"]
+};
+const G2="https://midgardsurvivorsguide.github.io/",MSB="https://midgardsurvivors.com/build/#";
+/* set: [id, pecas usadas (2 ou 4), situacao "on" ligado na build | "test" ideia para testar] */
+const TOP=[
+{c:"Mage",job:"Professor",ids:"professor fire_bolt fire_bolt_x dragonology double_casting signum_crucis stone_curse spell_breaker beholder_master_card horong_card wand_of_occult argiope_card bradium_shield bradium_earring bradium_set diabolus_venom diabolus_manteau diabolus_ring odin_blessing odin_boots soul_lich_wand randgris_fallen randgris_fallen_card grace agony affinity mastela_wine hwergelmir_tonic immortal_stew",mult:2.3,conf:"conf",src:[["W5THMA9V",MSB+"W5THMA9V"]],
+ skills:["Fire Bolt EX 270","Dragonology 179","Double Casting (315% a 407%)","Signum Crucis (Plagiarism: Beholder Master Card)","Stone Curse","Spell Breaker"],
+ pacts:["grace","agony","affinity"],kafra:["pride","doom"],foods:["mastela_wine","hwergelmir_tonic","immortal_stew"],
+ sets:[["bradium_set",2,"on"],["diabolus_venom",2,"on"]],
+ gear:["Wand of Occult (4 Argiope)","Goggles + Elven Ears (8 Horong)","Bradium Shield (2 Thief Bug Egg)","Odin's Blessing (2 Angeling)","Diabolus Manteau (Gibbet, Kraken)","Boots of Odin (Eddga, High Orc)","Bradium Earring + Diabolus Ring (4 Odium of Thanatos)","Wings of Hel +10 (2 Fallen Randgris)","Alma de Lord of Death"],
+ pet:"Fallen Randgris",
+ L:[{eng:"Fire Bolt EX em nível extremo, multiplicado pela Dragonology e pela conjuração dupla sem teto do Professor.",
+  attrs:"DES 491, INT 206, SOR 142, o resto 55 (+215% em todos). INT é o atributo da magia; a DES vem da regra comum das builds de topo.",
+  route:"Rota da luz: 13 Bênçãos de Valhalla e 17 Penas de Valquíria. As vidas da luz pagam a Sentença de Morte.",
+  why:["Dragonology 179 é um multiplicador à parte (×4,79), e a recarga que sobra no teto vira dano de habilidade sem teto (+2741% nesta run).","Double Casting do Professor não tem o teto de 25% da parte de INT e lança até 4 cópias: as 7 runs analisadas têm de 315% a 407%.","As cartas da própria habilidade (Horong, Heater, Elder Willow) dão Fire Bolt +552%.","Fire Bolt é habilidade de punição: ×2,5 no chefe atordoado (×3,75 com Asas de Hel +10).","Stone Curse deixa a marca de pedra no chefe: Fire Bolt vira combo Fogo contra Terra (×1,5) e liga a Afinidade (+50%) e o Escudo de Bradium (+40%). Morroc é Sombra: o Signum de ×112 vira ×223 nele."],
+  know:["Classe ×2,3, a segunda maior do jogo (só a Rebellion passa).","Dano de habilidade acima de +100% vale metade. Por isso a Dragonology e as cartas da habilidade, que são multiplicadores à parte, rendem mais que mais dano de habilidade.","Quanto maior a parte do dano em chefes, maior o DPS que conta: com 82% em chefes a run fez cerca de 5 Morrocs; com 19% a 54%, de 1 a 3.","Na fase 2 do Morroc, destruir as 4 encarnações dá ×1,5 por 6,5 s."],
+  test:["Pacto da Ruptura no lugar do pacto que menos rende no chefe (chefe atordoado +50% e +1 s de atordoamento).","Conjunto Ira de Thor (Executioner Gloves + Punishment Shoes): enche o Aguante de chefes, e Fire Bolt ganha ×2,5 com o chefe atordoado."],
+  other:"High Wizard: classe ×1,3, sem Dragonology. Bolt EX + Recognized Spell é o caminho, mas nenhuma run do patch mostrou que chega perto."},
+ {eng:"Fire Bolt EX at an extreme level, multiplied by Dragonology and by the Professor's uncapped Double Casting.",
+  attrs:"DEX 491, INT 206, LUK 142, the rest 55 (+215% to all). INT is the spell stat; the DEX follows the common rule of top builds.",
+  route:"Light route: 13 Valhalla Blessings and 17 Valkyrie Feathers. The light route's lives pay for Death Sentence.",
+  why:["Dragonology 179 is a separate multiplier (×4.79), and cooldown wasted past the cap turns into uncapped skill damage (+2741% in this run).","The Professor's Double Casting has no 25% cap on the INT part and casts up to 4 copies: the 7 analysed runs have 315% to 407%.","The skill's own cards (Horong, Heater, Elder Willow) give Fire Bolt +552%.","Fire Bolt is a punish skill: ×2.5 on a stunned boss (×3.75 with Wings of Hel +10).","Stone Curse leaves the stone mark on the boss: Fire Bolt becomes a Fire-versus-Earth combo (×1.5) and turns on Affinity (+50%) and the Bradium Shield (+40%). Morroc is Shadow: the ×112 Signum becomes ×223 on him."],
+  know:["Class ×2.3, the second highest in the game (only Rebellion is higher).","Skill damage above +100% counts half. That is why Dragonology and the skill cards, which are separate multipliers, pay more than extra skill damage.","The larger the share of damage on bosses, the higher the DPS that counts: with 82% on bosses the run beat about 5 Morrocs; with 19% to 54%, 1 to 3.","In Morroc's phase 2, destroying the 4 incarnations gives ×1.5 for 6.5 s."],
+  test:["Rupture Pact in place of the pact that pays least on the boss (stunned boss +50% and +1 s of stun).","Thor's Wrath set (Executioner Gloves + Punishment Shoes): fills bosses' Poise, and Fire Bolt gets ×2.5 while the boss is stunned."],
+  other:"High Wizard: class ×1.3, no Dragonology. Bolt EX + Recognized Spell is the path, but no run in this patch has shown it gets close."},
+ {eng:"Fire Bolt EX en nivel extremo, multiplicado por Dragonology y por el lanzamiento doble sin tope del Professor.",
+  attrs:"DES 491, INT 206, SUE 142, el resto 55 (+215% en todos). INT es el atributo de la magia; la DES sigue la regla común de las builds de arriba.",
+  route:"Ruta de la luz: 13 Bendiciones de Valhalla y 17 Plumas de Valquiria. Las vidas de la luz pagan la Sentencia de muerte.",
+  why:["Dragonology 179 es un multiplicador aparte (×4,79), y la recarga que sobra en el tope se vuelve daño de habilidad sin tope (+2741% en esta partida).","El Double Casting del Professor no tiene el tope de 25% de la parte de INT y lanza hasta 4 copias: las 7 partidas analizadas tienen de 315% a 407%.","Las cartas de la propia habilidad (Horong, Heater, Elder Willow) dan Fire Bolt +552%.","Fire Bolt es habilidad de castigo: ×2,5 en el jefe aturdido (×3,75 con Alas de Hel +10).","Stone Curse deja la marca de piedra en el jefe: Fire Bolt se vuelve combo Fuego contra Tierra (×1,5) y activa la Afinidad (+50%) y el Escudo de Bradium (+40%). Morroc es Sombra: el Signum de ×112 pasa a ×223 en él."],
+  know:["Clase ×2,3, la segunda más alta del juego (solo la Rebellion la supera).","El daño de habilidad por encima de +100% vale la mitad. Por eso Dragonology y las cartas de la habilidad, que son multiplicadores aparte, rinden más que más daño de habilidad.","Cuanto mayor la parte del daño en jefes, mayor el DPS que cuenta: con 82% en jefes la partida venció cerca de 5 Morrocs; con 19% a 54%, de 1 a 3.","En la fase 2 de Morroc, destruir las 4 encarnaciones da ×1,5 por 6,5 s."],
+  test:["Pacto de la Ruptura en lugar del pacto que menos rinde en el jefe (jefe aturdido +50% y +1 s de aturdimiento).","Conjunto Ira de Thor (Executioner Gloves + Punishment Shoes): llena el Aguante de los jefes, y Fire Bolt gana ×2,5 con el jefe aturdido."],
+  other:"High Wizard: clase ×1,3, sin Dragonology. Bolt EX + Recognized Spell es el camino, pero ninguna partida del parche mostró que se acerque."}]},
+
+{c:"Acolyte",job:"Champion",ids:"champion heal steel_body signum_crucis meltdown archdam_card blessing increase_agi soul_quadrille mastering_card vitata_card golden_bug_shell odin_mask odin_blessing odin_mantle odin_boots odin_grace katrinn_card grace overload vengeance mastela_wine",mult:1.3,conf:"conf",src:[["Midgard Survivors Guide",G2+"champion/advanced/"]],
+ skills:["Heal (lançado pelas cartas)","Steel Body 130+","Signum Crucis (própria)","Meltdown (Plagiarism: Archdam Card)","Blessing","Increase AGI"],
+ pacts:["grace","overload","vengeance"],kafra:["pride"],foods:["mastela_wine","immortal_stew","hwergelmir_tonic"],
+ sets:[["odin_grace",4,"on"],["flame_rings",2,"test"],["bloody_oath",2,"test"]],
+ gear:["Alma de Quadrille","Arma com Mastering Card","Golden Thief Bug Shell","Odin Mask + Odin's Blessing + Odin's Mantle + Boots of Odin","Wings of Hel +10","Pipe","6 Vitata","Kathryne Keyron","Nine Tail / Christmas Cookie"],
+ pet:"Fallen Randgris",petC:1,
+ L:[{eng:"Heal lançado por carta que vira explosão sagrada (Alma de Quadrille), multiplicado pelo Steel Body.",
+  attrs:"DES sem limite (o guia usa 587 a 631). A DES entra em cinco fatores ao mesmo tempo; o Heal usa INT no multiplicador.",
+  route:"Qualquer uma. Duas runs com a mesma montagem, uma em cada rota, chegaram ao mesmo resultado: na luz, a EXP extra virou DES.",
+  why:["Com a Alma de Quadrille, cada Heal solta uma explosão sagrada de quantidade × (1 + poder de cura) × suporte (DES) × 3, mesmo com a vida cheia. Ela passa por todo o cálculo de habilidade: Signum, Meltdown, crítico.","As cartas lançam o Heal de verdade: Mastering em 8% dos golpes básicos, Vitata ao levar golpe. O mesmo Heal sai no máximo a cada 100 ms, e a sobra reforça o próximo (expoente 0,75).","Steel Body: o que cartas e equipamento lançam faz +5% por nível × (1 + poder de buff). Acima do nível 130, com poder de buff +455%, chega a ×11. Dura 55 s, recarrega em 2,5 s, segura 75% do dano e dobra as cartas que disparam ao levar golpe.","A DES entra na cura, no Signum, no Meltdown, na Blessing e na Increase AGI: juntos crescem perto do cubo da DES.","Nas runs de topo analisadas, 97% a 98% do dano é Heal lançado por carta."],
+  know:["Mastering não multiplica o Heal: ela lança o Heal. O Heal é do tipo cura e não se junta à carta.","Signum Crucis é habilidade própria (a Graça vale nela), então a cópia de Plagiarism fica para o Meltdown. Os dois se multiplicam.","Feita para levar golpe: Vingança (até ×1,8), Vitata e Steel Body. Por isso leva Orgulho dos MVPs e nunca Sentença de Morte.","Abuso do patch: se o modo buff_v2 do código for ligado, a DES sai dos buffs e o motor perde força. Confira no dia do patch."],
+  test:["Anéis de Chama: procs do básico saem 50% mais e todos os procs batem ×1,4 (×1,8 com as 4 peças), à parte. Pode valer mais que uma peça de Odin.","Juramento Sangrento: cartas ao levar golpe saem 30% mais e batem +20% (4 peças: +50% e +30%). Casa com as Vitata.","Trocar parte da DES por INT."],
+  other:"High Priest: sem multiplicador de classe. Lex Aeterna 152 dá ×19,6, mas é gasta no primeiro golpe de habilidade, então rende um golpe por recarga num alvo só."},
+ {eng:"Card-cast Heal that becomes a holy burst (Alma de Quadrille), multiplied by Steel Body.",
+  attrs:"DEX with no limit (the guide uses 587 to 631). DEX enters five factors at once; Heal uses INT in its multiplier.",
+  route:"Either. Two runs with the same setup, one on each route, reached the same result: on the light route the extra EXP became DEX.",
+  why:["With Alma de Quadrille, each Heal releases a holy burst of amount × (1 + heal power) × support (DEX) × 3, even at full HP. It goes through the whole skill formula: Signum, Meltdown, crit.","The cards cast the real Heal: Mastering on 8% of basic attacks, Vitata when you are hit. The same Heal goes off at most every 100 ms, and the surplus boosts the next one (exponent 0.75).","Steel Body: whatever cards and gear cast deals +5% per level × (1 + buff power). Above level 130, with +455% buff power, it reaches ×11. It lasts 55 s, recharges in 2.5 s, absorbs 75% of damage and doubles the cards that trigger when hit.","DEX enters the heal, Signum, Meltdown, Blessing and Increase AGI: together they grow close to the cube of DEX.","In the analysed top runs, 97% to 98% of the damage is card-cast Heal."],
+  know:["Mastering does not multiply Heal: it casts Heal. Heal is a healing type and does not stack with the card.","Signum Crucis is an own skill (Grace applies), so the Plagiarism copy goes to Meltdown. The two multiply each other.","Built to take hits: Vengeance (up to ×1.8), Vitata and Steel Body. That is why it uses MVP Pride and never Death Sentence.","Patch abuse: if the code's buff_v2 mode is turned on, DEX leaves the buffs and the engine loses power. Check on patch day."],
+  test:["Flame Rings: basic-attack procs fire 50% more often and all procs hit ×1.4 (×1.8 with 4 pieces), as a separate multiplier. It may beat one Odin piece.","Bloody Oath: on-hit cards fire 30% more often and hit +20% (4 pieces: +50% and +30%). Fits the Vitata.","Trade part of the DEX for INT."],
+  other:"High Priest: no class multiplier. Lex Aeterna 152 gives ×19.6, but it is spent on the first skill hit, so on a single target it pays once per cooldown."},
+ {eng:"Heal lanzado por carta que se vuelve explosión sagrada (Alma de Quadrille), multiplicado por Steel Body.",
+  attrs:"DES sin límite (la guía usa 587 a 631). La DES entra en cinco factores a la vez; Heal usa INT en el multiplicador.",
+  route:"Cualquiera. Dos partidas con el mismo armado, una en cada ruta, llegaron al mismo resultado: en la luz, la EXP extra se volvió DES.",
+  why:["Con la Alma de Quadrille, cada Heal suelta una explosión sagrada de cantidad × (1 + poder de curación) × soporte (DES) × 3, incluso con la vida llena. Pasa por todo el cálculo de habilidad: Signum, Meltdown, crítico.","Las cartas lanzan el Heal de verdad: Mastering en el 8% de los golpes básicos, Vitata al recibir un golpe. El mismo Heal sale como mucho cada 100 ms, y lo que sobra refuerza el siguiente (exponente 0,75).","Steel Body: lo que lanzan cartas y equipo hace +5% por nivel × (1 + poder de buff). Por encima del nivel 130, con poder de buff +455%, llega a ×11. Dura 55 s, recarga en 2,5 s, aguanta el 75% del daño y duplica las cartas que saltan al recibir golpes.","La DES entra en la curación, el Signum, el Meltdown, la Blessing y el Increase AGI: juntos crecen cerca del cubo de la DES.","En las partidas de arriba analizadas, del 97% al 98% del daño es Heal lanzado por carta."],
+  know:["Mastering no multiplica el Heal: lanza el Heal. El Heal es de tipo curación y no se suma a la carta.","Signum Crucis es habilidad propia (la Gracia vale), así que la copia de Plagiarism va al Meltdown. Los dos se multiplican.","Hecha para recibir golpes: Venganza (hasta ×1,8), Vitata y Steel Body. Por eso lleva Orgullo de los MVP y nunca Sentencia de muerte.","Abuso del parche: si se activa el modo buff_v2 del código, la DES sale de los buffs y el motor pierde fuerza. Revísalo el día del parche."],
+  test:["Anillos de Llama: los procs del básico salen un 50% más y todos los procs pegan ×1,4 (×1,8 con 4 piezas), aparte. Puede valer más que una pieza de Odín.","Juramento Sangriento: las cartas al recibir golpes salen un 30% más y pegan +20% (4 piezas: +50% y +30%). Encaja con las Vitata.","Cambiar parte de la DES por INT."],
+  other:"High Priest: sin multiplicador de clase. Lex Aeterna 152 da ×19,6, pero se gasta en el primer golpe de habilidad, así que en un solo objetivo rinde un golpe por recarga."}]},
+
+{c:"Merchant",job:"Creator",ids:"creator call_homunculus call_homunculus_x signum_crucis loud_exclamation bioethics chemical_protection acid_terror_x homunculus_charm embryo golden_bug_shell odin_mask odin_blessing odin_mantle odin_boots odin_grace paracelsus_lab owl_duke_card bigfoot_card matyr_card ork_hero grace pack bond honey_pastry",mult:1.4,conf:"conf",src:[["9DBB05QH",MSB+"9DBB05QH"],["ZM517GGA",MSB+"ZM517GGA"]],
+ skills:["Call Homunculus EX 319","Signum Crucis 233 (Plagiarism)","Loud Exclamation 166","Bioethics 85","Chemical Protection 53","Plant Cultivation EX 137","Acid Terror EX 10"],
+ pacts:["grace","pack","bond"],kafra:["pride"],foods:["mastela_wine","hwergelmir_tonic","honey_pastry"],
+ sets:[["odin_grace",4,"on"],["paracelsus_lab",2,"test"]],
+ gear:["Arma +10 (4 Argiope eternas, grau S)","Golden Thief Bug Shell +10","Odin Mask + Odin's Blessing + Odin's Mantle + Boots of Odin +10","Opera Masque","Pipe","Homunculus Charm +10","Embryo +10","Wings of Hel +10 (2 Satan Morroc)","Alma de Diabolus Ring","5 Owl Duke, 2 Observation, Mistress, Moonlight Flower","2 Bigfoot + Matyr","2 Vitata, 2 Nine Tail, 2 Christmas Cookie"],
+ pet:"Orc Hero",
+ L:[{eng:"Quatro homúnculos atacando juntos, com o nível do Call Homunculus EX crescendo sem freio.",
+  attrs:"DES 212, INT 168, SOR 133, VIT 101, FOR 75, AGI 64 (+237% em todos). O multiplicador e o ATK dos homúnculos usam INT: trocar FOR por INT subiu o dano ×4.",
+  route:"Rota escura: 13 Pactos de Hel e 17 Marcas de Hel.",
+  why:["O poder do homúnculo cresce +25% por nível, em linha reta: nível 306 = ×77, contra ×23,75 de uma habilidade comum.","Creator, Embryo, Pacto da Matilha e a mutação somam +1 homúnculo cada: 4 atacam juntos (mutação ×1,75).","Baldes só de invocação: Pastor, Matilha, Honey Pastry, cartas Bigfoot e Matyr, Bioethics, Embryo e Homunculus Charm.","Invocações valem ×1,5 em chefes e elites; com o Pacto do Vínculo, ×2,1, e cada golpe cura 0,1% da vida.","Fica parado e aguenta: Golden Thief Bug Shell (segura 60% de projéteis, feitiços e mecânicas), conjunto de Odin, Orc Hero e a cura do Vínculo."],
+  know:["Bana FOR das escolhas desde o começo.","Veneno das Argiope com a Alma de Diabolus Ring: cada carga faz o chefe sofrer +2% de todo dano.","As plantas (Plant Cultivation EX) fazem só 2% a 4% do dano.","Orgulho dos MVPs sem Sentença de Morte: a run levou 1.870 golpes de mecânica."],
+  test:["Laboratório de Paracelso (Embryo + Paracelsus Coat): +1 invocação por habilidade e homúnculos +100%; com Paracelsus's Hat e Homunculus Charm, mais +1 e +150%. Custa a Golden Thief Bug Shell (sobrevivência)."],
+  other:"Whitesmith: classe ×1,5, Mammonite EX + combo de estado + Meltdown próprio (a cópia fica para o Signum). Só há guia intermediário, sem run de Inferno 15."},
+ {eng:"Four homunculi attacking together, with the Call Homunculus EX level growing with no brake.",
+  attrs:"DEX 212, INT 168, LUK 133, VIT 101, STR 75, AGI 64 (+237% to all). The homunculi's multiplier and ATK use INT: swapping STR for INT raised damage ×4.",
+  route:"Dark route: 13 Hel Pacts and 17 Hel Marks.",
+  why:["Homunculus power grows +25% per level, in a straight line: level 306 = ×77, against ×23.75 for a normal skill.","Creator, Embryo, Pack Pact and the mutation add +1 homunculus each: 4 attack together (mutation ×1.75).","Summon-only buckets: Shepherd, Pack, Honey Pastry, Bigfoot and Matyr cards, Bioethics, Embryo and Homunculus Charm.","Summons deal ×1.5 to bosses and elites; with the Bond Pact, ×2.1, and each hit heals 0.1% HP.","It stands still and survives: Golden Thief Bug Shell (blocks 60% of projectiles, spells and mechanics), Odin set, Orc Hero and Bond's healing."],
+  know:["Ban STR from the picks from the start.","Argiope poison with Alma de Diabolus Ring: each stack makes the boss take +2% of all damage.","Plants (Plant Cultivation EX) deal only 2% to 4% of the damage.","MVP Pride without Death Sentence: the run took 1,870 mechanic hits."],
+  test:["Paracelsus Lab (Embryo + Paracelsus Coat): +1 summon per skill and homunculi +100%; with Paracelsus's Hat and Homunculus Charm, another +1 and +150%. It costs the Golden Thief Bug Shell (survival)."],
+  other:"Whitesmith: class ×1.5, Mammonite EX + status combo + own Meltdown (the copy goes to Signum). Only an intermediate guide exists, no Inferno 15 run."},
+ {eng:"Cuatro homúnculos atacando juntos, con el nivel de Call Homunculus EX creciendo sin freno.",
+  attrs:"DES 212, INT 168, SUE 133, VIT 101, FUE 75, AGI 64 (+237% en todos). El multiplicador y el ATK de los homúnculos usan INT: cambiar FUE por INT subió el daño ×4.",
+  route:"Ruta oscura: 13 Pactos de Hel y 17 Marcas de Hel.",
+  why:["El poder del homúnculo crece +25% por nivel, en línea recta: nivel 306 = ×77, contra ×23,75 de una habilidad común.","Creator, Embryo, Pacto de la Manada y la mutación suman +1 homúnculo cada uno: 4 atacan juntos (mutación ×1,75).","Baldes solo de invocación: Pastor, Manada, Honey Pastry, cartas Bigfoot y Matyr, Bioethics, Embryo y Homunculus Charm.","Las invocaciones valen ×1,5 en jefes y élites; con el Pacto del Vínculo, ×2,1, y cada golpe cura el 0,1% de la vida.","Se queda quieto y aguanta: Golden Thief Bug Shell (para el 60% de proyectiles, hechizos y mecánicas), conjunto de Odín, Orc Hero y la curación del Vínculo."],
+  know:["Destierra FUE de las elecciones desde el principio.","Veneno de las Argiope con la Alma de Diabolus Ring: cada carga hace que el jefe reciba +2% de todo el daño.","Las plantas (Plant Cultivation EX) hacen solo del 2% al 4% del daño.","Orgullo de los MVP sin Sentencia de muerte: la partida recibió 1.870 golpes de mecánica."],
+  test:["Laboratorio de Paracelso (Embryo + Paracelsus Coat): +1 invocación por habilidad y homúnculos +100%; con Paracelsus's Hat y Homunculus Charm, otra +1 y +150%. Cuesta la Golden Thief Bug Shell (supervivencia)."],
+  other:"Whitesmith: clase ×1,5, Mammonite EX + combo de estado + Meltdown propio (la copia va al Signum). Solo hay guía intermedia, sin partida de Infierno 15."}]},
+
+{c:"Thief",job:"Assassin Cross",ids:"assassin_cross edp envenom envenom_x left_hand_mastery signum_crucis sonic_blow sonic_blow_x right_hand_mastery hornet_card katrinn_card diabolus_manteau diabolus_ring diabolus_venom soul_infiltrator beelzebub archmage_hat grace agony rupture steamed_tongue siroma_tea",mult:1.4,conf:"conf",src:[["PNAPMF67",MSB+"PNAPMF67"],["Midgard Survivors Guide",G2+"assassin_cross/intermediate/"]],
+ skills:["Enchant Deadly Poison 367","Envenom EX","Left Hand Mastery 213","Signum Crucis 244 (Plagiarism)","Sonic Blow EX","Right Hand Mastery"],
+ pacts:["grace","agony","rupture"],kafra:["pride","doom"],foods:["immortal_stew","steamed_tongue","siroma_tea"],
+ sets:[["diabolus_venom",2,"on"],["diabolus_venom",4,"test"]],
+ gear:["2× Tomahawk +10 (7 Hornet + 1 Argiope)","Archmage Hat","Ifrit's Eye + Frozen Breath","Odin's Blessing + Boots of Odin","Diabolus Manteau + Diabolus Ring","3 Kathryne Keyron, 2 Angeling, 2 Nine Tail, 6 Vitata","Eddga, Hodremlin, Furious Snowier","Wings of Hel (Ifrit, Satan Morroc)","Alma de Eremes Guile"],
+ pet:"Beelzebub",
+ L:[{eng:"Veneno do Envenom EX multiplicado pelas cartas Hornet, pelo Enchant Deadly Poison e pela corrosão no alvo.",
+  attrs:"DES 717, FOR 355, o resto perto de 100 (+212% em todos). FOR e DES, nunca INT. Sonic Blow usa FOR + AGI.",
+  route:"Rota da luz: 17 Bênçãos de Valhalla (+340% de dano, +17 vidas) e 21 Penas de Valquíria.",
+  why:["Com o Envenom aprendido, cada Hornet deixa de lançar à parte e soma 6× a chance no Envenom: com as cartas de Envenom, ×3,88.","Enchant Deadly Poison 367: dano +30.703% e veneno +62.801%.","Corrosão: cada carga faz o alvo receber +1% de todo dano, e o Diabolus Ring dobra. Com 117 cargas, ×3,34. O chefe vive muito e chega ao máximo.","Duas Tomahawk (ataque duplo 346% pela Left Hand Mastery) e as cartas de golpe extra (Kathryne Keyron, Angeling) multiplicam as doses.","Alma de Eremes Guile: os 8 cortes do Sonic Blow estouram o veneno que falta em dobro. Agonia ×1,36 com veneno, queimadura (Eddga) e sangramento."],
+  know:["O Letal do Assassin Cross começa em 350% de dano crítico (40% de chance), e o Assassinato dá ×3.","A run analisada foi feita para zeny (40,6% do dano em chefes). Para o maior DPS no chefe, o motor é o mesmo: falta pôr o dano no chefe.","Cartas de uma habilidade que você já tem servem a qualquer classe (Ifrit com Meteor Storm, por exemplo).","Ruptura e Chá Gelado de Siroma enchem o Aguante dos chefes: chefe atordoado +50%."],
+  test:["Diabolus: Veneno completo (Diabolus Helm + Diabolus Armor): veneno +60% a mais, cada carga cresce ×1,096 e cada dose soma mais uma carga. Troca o Archmage Hat."],
+  other:"Stalker: também ×1,4. Com Intimidate, Envenom e Double Strafe multiplicam pelo nível base (nível 500 = ×6,5). Ponto para teste: Stalker de veneno contra este."},
+ {eng:"Envenom EX poison multiplied by Hornet cards, Enchant Deadly Poison and corrosion on the target.",
+  attrs:"DEX 717, STR 355, the rest near 100 (+212% to all). STR and DEX, never INT. Sonic Blow uses STR + AGI.",
+  route:"Light route: 17 Valhalla Blessings (+340% damage, +17 lives) and 21 Valkyrie Feathers.",
+  why:["With Envenom learned, each Hornet stops casting on its own and adds 6× its chance to Envenom: with the Envenom cards, ×3.88.","Enchant Deadly Poison 367: damage +30,703% and poison +62,801%.","Corrosion: each stack makes the target take +1% of all damage, and Diabolus Ring doubles it. With 117 stacks, ×3.34. Bosses live long and reach the maximum.","Two Tomahawks (346% double attack from Left Hand Mastery) and the extra-hit cards (Kathryne Keyron, Angeling) multiply the doses.","Alma de Eremes Guile: Sonic Blow's 8 cuts burst the remaining poison at double. Agony ×1.36 with poison, burn (Eddga) and bleed."],
+  know:["The Assassin Cross's Lethal starts at 350% crit damage (40% chance), and Assassination gives ×3.","The analysed run was built for zeny (40.6% of damage on bosses). For the highest boss DPS the engine is the same: the damage has to move to the boss.","Cards of a skill you already have work for any class (Ifrit with Meteor Storm, for example).","Rupture and Siroma Iced Tea fill bosses' Poise: stunned boss +50%."],
+  test:["Full Diabolus: Venom (Diabolus Helm + Diabolus Armor): poison another +60%, each stack grows ×1.096 and each dose adds one more stack. Replaces the Archmage Hat."],
+  other:"Stalker: also ×1.4. With Intimidate, Envenom and Double Strafe multiply by base level (level 500 = ×6.5). Test point: poison Stalker against this build."},
+ {eng:"Veneno de Envenom EX multiplicado por las cartas Hornet, por Enchant Deadly Poison y por la corrosión en el objetivo.",
+  attrs:"DES 717, FUE 355, el resto cerca de 100 (+212% en todos). FUE y DES, nunca INT. Sonic Blow usa FUE + AGI.",
+  route:"Ruta de la luz: 17 Bendiciones de Valhalla (+340% de daño, +17 vidas) y 21 Plumas de Valquiria.",
+  why:["Con Envenom aprendido, cada Hornet deja de lanzar aparte y suma 6× su probabilidad al Envenom: con las cartas de Envenom, ×3,88.","Enchant Deadly Poison 367: daño +30.703% y veneno +62.801%.","Corrosión: cada carga hace que el objetivo reciba +1% de todo el daño, y el Diabolus Ring lo duplica. Con 117 cargas, ×3,34. El jefe vive mucho y llega al máximo.","Dos Tomahawk (ataque doble 346% por Left Hand Mastery) y las cartas de golpe extra (Kathryne Keyron, Angeling) multiplican las dosis.","Alma de Eremes Guile: los 8 cortes de Sonic Blow revientan el veneno que falta al doble. Agonía ×1,36 con veneno, quemadura (Eddga) y sangrado."],
+  know:["El Letal del Assassin Cross empieza en 350% de daño crítico (40% de probabilidad), y el Asesinato da ×3.","La partida analizada se hizo para zeny (40,6% del daño en jefes). Para el mayor DPS en el jefe, el motor es el mismo: falta llevar el daño al jefe.","Las cartas de una habilidad que ya tienes sirven a cualquier clase (Ifrit con Meteor Storm, por ejemplo).","Ruptura y Té Helado de Siroma llenan el Aguante de los jefes: jefe aturdido +50%."],
+  test:["Diabolus: Veneno completo (Diabolus Helm + Diabolus Armor): veneno otro +60%, cada carga crece ×1,096 y cada dosis suma una carga más. Reemplaza el Archmage Hat."],
+  other:"Stalker: también ×1,4. Con Intimidate, Envenom y Double Strafe multiplican por el nivel base (nivel 500 = ×6,5). Punto de prueba: Stalker de veneno contra esta build."}]},
+
+{c:"Archer",job:"Gypsy",ids:"clown double_strafe double_strafe_x owls_eye signum_crucis scream_x dissonance_x hunter_bow knight_of_windstorm knight_of_windstorm_card lord_kaho_horn morpheus_ring morpheus_shawl morpheus_bracelet morpheus_dream bradium_armor dark_priest_card ballista grace affinity glacial siroma_tea",mult:1.15,conf:"conf",src:[["A7KTJMGJ",MSB+"A7KTJMGJ"]],
+ skills:["Double Strafe EX 178","Owl's Eye 149","Signum Crucis 179 (Plagiarism)","Scream EX","Dissonance EX","Service for You EX","Vulture's Eye 12"],
+ pacts:["grace","affinity","glacial"],kafra:["pride","doom"],foods:["mastela_wine","siroma_tea","immortal_stew"],
+ sets:[["morpheus_dream",4,"on"],["bradium_set",2,"test"]],
+ gear:["Hunter Bow +10 (Stormy Knight + 3 Vanberk)","Lord Kaho's Horn +10 (2 Dark Priest)","Sunglasses (4 Dark Priest)","Pipe","Bradium Armor +10 (2 Christmas Cookie)","Morpheus's Shawl +10 (2 Nine Tail)","Tiger Footskin +10 (2 Eddga)","Morpheus's Bracelet + Morpheus's Ring +10 (4 Vitata)","Wings of Hel +10 (2 Fallen Randgris)","Ballista","Flechas de Vento"],
+ pet:"Stormy Knight",
+ L:[{eng:"Double Strafe EX do Arqueiro com Owl's Eye, e o chefe congelado pelo Storm Gust do mascote para o combo Vento contra gelo.",
+  attrs:"FOR 478 (551 efetiva), DES 237, SOR 137, VIT 95, AGI 53, INT 52. Flechas são físicas e próprias: só FOR entra.",
+  route:"Rota da luz: 13 Bênçãos de Valhalla e 17 Penas de Valquíria. As vidas pagam a Sentença de Morte.",
+  why:["As flechas EX do Arqueiro têm passo próprio de 1,0, que o 0.2.15 dobra para 2,0 no dano (o padrão é 0,2).","Owl's Eye 149: +404% nas habilidades de flecha EX. A Ballista dá 5 ricochetes (+18% cada) que voltam para o MVP quando ele está sozinho.","O mascote Stormy Knight lança Storm Gust a cada 8 s, e a carta dele no arco lança outro em 5% dos básicos. O chefe congelado fica com a marca de gelo: Vento vale ×1,75, mais Afinidade (+50%), mascote (+20%) e Bradium Armor (+20%). No Morroc, 42,9% do dano foi essa parte.","Sonho de Morfeu completo, Pacto Glacial e Chá Gelado de Siroma: o Aguante enche ×4,35, o chefe com a barra na metade recebe +50% e, atordoado, +115% e ×1,5.","Signum Crucis 179 copiado: ×44,5, dobrado no Morroc (Sombra)."],
+  know:["A run original caiu no 5º Morroc por golpes de mecânica com a Sentença de Morte (14 quedas). A Sentença dá ×1,3 no chefe: só vale com as vidas da luz e cuidado com as mecânicas.","Troca já feita aqui: as 2 Spore e as 2 Owl Duke dos Sunglasses viraram 4 Dark Priest (conjuração dupla de 35% para 55%, cerca de ×1,15). A Spore só dá EXP, e o dano de habilidade da Owl Duke vale metade acima de +100%.","Clown faz a mesma build (mesma árvore do Arqueiro)."],
+  test:["Bradium Helm no lugar do Lord Kaho's Horn: liga o Bradium (+30% de vantagem de elemento, +10% de dano), mas quebra o Sonho de Morfeu completo."],
+  other:"Sniper: classe ×1,3 e Sharp Shooting ×2,5 no monstro mais forte. Nenhum guia nem run do patch: pode estar forte e ninguém testou."},
+ {eng:"The Archer's Double Strafe EX with Owl's Eye, and the boss frozen by the pet's Storm Gust for the Wind-versus-ice combo.",
+  attrs:"STR 478 (551 effective), DEX 237, LUK 137, VIT 95, AGI 53, INT 52. Arrows are physical own skills: only STR counts.",
+  route:"Light route: 13 Valhalla Blessings and 17 Valkyrie Feathers. The lives pay for Death Sentence.",
+  why:["The Archer's EX arrows have their own step of 1.0, which 0.2.15 doubles to 2.0 for damage (the default is 0.2).","Owl's Eye 149: +404% to EX arrow skills. Ballista gives 5 ricochets (+18% each) that return to the MVP when it is alone.","The Stormy Knight pet casts Storm Gust every 8 s, and its card on the bow casts another on 5% of basic attacks. A frozen boss keeps the ice mark: Wind deals ×1.75, plus Affinity (+50%), pet (+20%) and Bradium Armor (+20%). On Morroc, 42.9% of the damage came from this.","Full Morpheus's Dream, Glacial Pact and Siroma Iced Tea: Poise fills ×4.35, a boss with the bar at half takes +50% and, when stunned, +115% and ×1.5.","Copied Signum Crucis 179: ×44.5, doubled on Morroc (Shadow)."],
+  know:["The original run fell on the 5th Morroc to mechanic hits with Death Sentence (14 deaths). Death Sentence gives ×1.3 on bosses: only worth it with the light route's lives and care with mechanics.","Swap already applied here: the 2 Spore and 2 Owl Duke on the Sunglasses became 4 Dark Priest (Double Casting from 35% to 55%, about ×1.15). Spore only gives EXP, and Owl Duke's skill damage counts half above +100%.","Clown runs the same build (same Archer tree)."],
+  test:["Bradium Helm in place of Lord Kaho's Horn: turns on Bradium (+30% element advantage, +10% damage), but breaks the full Morpheus's Dream."],
+  other:"Sniper: class ×1.3 and Sharp Shooting ×2.5 on the strongest monster. No guide or run in this patch: it may be strong and untested."},
+ {eng:"Double Strafe EX del Arquero con Owl's Eye, y el jefe congelado por el Storm Gust de la mascota para el combo Viento contra hielo.",
+  attrs:"FUE 478 (551 efectiva), DES 237, SUE 137, VIT 95, AGI 53, INT 52. Las flechas son físicas y propias: solo cuenta FUE.",
+  route:"Ruta de la luz: 13 Bendiciones de Valhalla y 17 Plumas de Valquiria. Las vidas pagan la Sentencia de muerte.",
+  why:["Las flechas EX del Arquero tienen paso propio de 1,0, que el 0.2.15 duplica a 2,0 en el daño (el estándar es 0,2).","Owl's Eye 149: +404% en las habilidades de flecha EX. La Ballista da 5 rebotes (+18% cada uno) que vuelven al MVP cuando está solo.","La mascota Stormy Knight lanza Storm Gust cada 8 s, y su carta en el arco lanza otro en el 5% de los básicos. El jefe congelado queda con la marca de hielo: Viento vale ×1,75, más Afinidad (+50%), mascota (+20%) y Bradium Armor (+20%). En Morroc, el 42,9% del daño salió de ahí.","Sueño de Morfeo completo, Pacto Glacial y Té Helado de Siroma: el Aguante se llena ×4,35, el jefe con la barra a la mitad recibe +50% y, aturdido, +115% y ×1,5.","Signum Crucis 179 copiado: ×44,5, duplicado en Morroc (Sombra)."],
+  know:["La partida original cayó en el 5º Morroc por golpes de mecánica con la Sentencia de muerte (14 caídas). La Sentencia da ×1,3 en el jefe: solo vale con las vidas de la luz y cuidado con las mecánicas.","Cambio ya hecho aquí: las 2 Spore y las 2 Owl Duke de los Sunglasses pasaron a 4 Dark Priest (lanzamiento doble de 35% a 55%, cerca de ×1,15). La Spore solo da EXP, y el daño de habilidad de la Owl Duke vale la mitad por encima de +100%.","El Clown hace la misma build (mismo árbol del Arquero)."],
+  test:["Bradium Helm en lugar del Lord Kaho's Horn: activa el Bradium (+30% de ventaja de elemento, +10% de daño), pero rompe el Sueño de Morfeo completo."],
+  other:"Sniper: clase ×1,3 y Sharp Shooting ×2,5 en el monstruo más fuerte. Ninguna guía ni partida del parche: puede ser fuerte sin que nadie lo haya probado."}]},
+
+{c:"Swordsman",job:"Lord Knight",ids:"lord_knight spiral_pierce spiral_pierce_x spear_mastery aura_blade two_hand_mastery lk_berserk gigantic_lance muramasa signum_crucis obsession rupture",mult:2.1,conf:"teste",src:[],
+ skills:["Spiral Pierce EX (nível extremo)","Spear Mastery","Aura Blade","Signum Crucis (Plagiarism)"],
+ pacts:["grace","obsession","rupture"],kafra:["pride","doom"],foods:["hwergelmir_tonic","mastela_wine","immortal_stew"],
+ sets:[["thor_wrath",2,"test"]],
+ gear:["Gigantic Lance (refino alto)","Wings of Hel +10","Pipe","Odin's Blessing","Fallen Randgris / Memory of Thanatos","Kathryne Keyron"],
+ pet:"Fallen Randgris",petC:1,
+ L:[{eng:"Spiral Pierce EX em nível extremo, com as 5 cargas da Spear Mastery e a lança na mão.",
+  attrs:"FOR (o Spiral Pierce é físico), DES de 190 ou mais como nas builds de topo, SOR para o crítico Letal.",
+  route:"Sem dado. O Berserk corta a vida pela metade, então se usar o ataque básico, prefira a rota da luz e evite a Sentença.",
+  why:["Classe ×2,1, a terceira maior do jogo, e nenhuma run de topo vista com ela.","Lord Knight virou outra classe no 0.2.15: com lança, cada lançada dá 1 carga de Spear Mastery (até 5). Com 5 cargas e a passiva no nível 5, lançadas ×1,7 e todas as habilidades ×1,22, e isso cresce com níveis extras.","Lança na mão ×1,5; Spiral Pierce +6% por refino; Gigantic Lance +50% no Spiral.","Uma habilidade de ataque só: Obsessão (40% de lançar duas vezes) rende inteira nela."],
+  know:["Aura Blade dá só metade do bônus às habilidades que não são de lança.","Cada carga de Spear Mastery também faz você receber +3% de dano.","O outro caminho é o ataque básico com espada de duas mãos: Two-Hand Mastery (golpe extra de 30%, +10% por nível) e Berserk (+15% de velocidade e +10% de dano básico com monstros perto)."],
+  test:["Spiral Pierce contra ataque básico em Inferno 15: qual rende mais no chefe.","Ira de Thor: enche o Aguante e abre o bônus de chefe atordoado."],
+  other:"Paladin: classe ×1,2. O rework põe a vida no dano (Grand Cross e Holy Cross: 0,5 × maior entre FOR e INT, mais a vida). O guia é de antes do rework."},
+ {eng:"Spiral Pierce EX at an extreme level, with Spear Mastery's 5 stacks and a spear in hand.",
+  attrs:"STR (Spiral Pierce is physical), DEX 190 or more as in top builds, LUK for Lethal crit.",
+  route:"No data. Berserk halves your HP, so if you go basic attack, prefer the light route and avoid Death Sentence.",
+  why:["Class ×2.1, the third highest in the game, and no top run seen with it.","Lord Knight became a new class in 0.2.15: with a spear, each thrust gives 1 Spear Mastery stack (up to 5). With 5 stacks and the passive at level 5, thrusts ×1.7 and all skills ×1.22, and it grows with extra levels.","Spear in hand ×1.5; Spiral Pierce +6% per refine; Gigantic Lance +50% to Spiral.","A single attack skill: Obsession (40% chance to cast twice) pays in full on it."],
+  know:["Aura Blade gives only half its bonus to non-spear skills.","Each Spear Mastery stack also makes you take +3% damage.","The other path is basic attack with a two-handed sword: Two-Hand Mastery (30% extra hit, +10% per level) and Berserk (+15% speed and +10% basic damage with monsters nearby)."],
+  test:["Spiral Pierce against basic attack in Inferno 15: which pays more on the boss.","Thor's Wrath: fills Poise and opens the stunned-boss bonus."],
+  other:"Paladin: class ×1.2. The rework puts HP into damage (Grand Cross and Holy Cross: 0.5 × the higher of STR and INT, plus HP). The guide predates the rework."},
+ {eng:"Spiral Pierce EX en nivel extremo, con las 5 cargas de Spear Mastery y la lanza en la mano.",
+  attrs:"FUE (Spiral Pierce es físico), DES de 190 o más como en las builds de arriba, SUE para el crítico Letal.",
+  route:"Sin datos. Berserk corta la vida a la mitad, así que si usas el ataque básico, prefiere la ruta de la luz y evita la Sentencia.",
+  why:["Clase ×2,1, la tercera más alta del juego, y ninguna partida de arriba vista con ella.","Lord Knight pasó a ser otra clase en el 0.2.15: con lanza, cada estocada da 1 carga de Spear Mastery (hasta 5). Con 5 cargas y la pasiva en nivel 5, estocadas ×1,7 y todas las habilidades ×1,22, y crece con niveles extra.","Lanza en la mano ×1,5; Spiral Pierce +6% por refinado; Gigantic Lance +50% en el Spiral.","Una sola habilidad de ataque: la Obsesión (40% de lanzar dos veces) rinde entera en ella."],
+  know:["Aura Blade da solo la mitad del bono a las habilidades que no son de lanza.","Cada carga de Spear Mastery también hace que recibas +3% de daño.","El otro camino es el ataque básico con espada a dos manos: Two-Hand Mastery (golpe extra de 30%, +10% por nivel) y Berserk (+15% de velocidad y +10% de daño básico con monstruos cerca)."],
+  test:["Spiral Pierce contra ataque básico en Infierno 15: cuál rinde más en el jefe.","Ira de Thor: llena el Aguante y abre el bono de jefe aturdido."],
+  other:"Paladin: clase ×1,2. El rework pone la vida en el daño (Grand Cross y Holy Cross: 0,5 × la mayor entre FUE e INT, más la vida). La guía es de antes del rework."}]},
+
+{c:"Gunslinger",job:"Rebellion",ids:"rebellion desperado desperado_x hammer_of_god spread_attack destroyer signum_crucis overload rupture lucky_soup",mult:2.5,conf:"teste",src:[],
+ skills:["Desperado EX (nível extremo)","Hammer of God","Signum Crucis (Plagiarism)","Spread Attack"],
+ pacts:["grace","overload","rupture"],kafra:["pride","doom"],foods:["hwergelmir_tonic","lucky_soup","mastela_wine"],
+ sets:[["freya_tears",2,"test"]],
+ gear:["Destroyer (lendária)","Wings of Hel +10","Pipe","Rosary","Odin's Blessing","Fallen Randgris / Memory of Thanatos"],
+ pet:"Fallen Randgris",petC:1,
+ L:[{eng:"Desperado EX em nível extremo, com SOR alta para o dano e para o crítico Letal.",
+  attrs:"FOR e SOR (Desperado usa 0,5 FOR + 0,5 SOR), DES de 190 ou mais como nas builds de topo.",
+  route:"Sem dado.",
+  why:["Classe ×2,5, o maior multiplicador do jogo (era ×1,15), e nenhuma run de topo analisada.","Desperado, Spread Attack e Hammer of God ganharam +50% de dano base no 0.2.15.","Habilidades próprias usam a força de proc quando ela é maior: o Pacto da Sobrecarga (+90%) e o poder de proc podem entrar no motor.","SOR alta serve duas vezes: no dano do Desperado e no crítico Letal."],
+  know:["Hammer of God atordoa: ajuda a abrir o bônus de chefe atordoado (+30%; +50% com a Ruptura).","O Pacto dos Gêmeos vale para o básico com arma de fogo (golpe duplo, e cada golpe extra lança os procs): é o caminho se o motor for o básico.","Se ninguém usa a classe com o maior multiplicador, pode haver um gargalo (alcance, sobrevivência) ou espaço livre no ranking."],
+  test:["Qualquer run de Rebellion em Inferno 15.","Lágrimas de Freya: cada crítico adianta a recarga. Casa com SOR alta."],
+  other:"Classe única do Justiceiro."},
+ {eng:"Desperado EX at an extreme level, with high LUK for both damage and Lethal crit.",
+  attrs:"STR and LUK (Desperado uses 0.5 STR + 0.5 LUK), DEX 190 or more as in top builds.",
+  route:"No data.",
+  why:["Class ×2.5, the highest multiplier in the game (was ×1.15), and no top run analysed.","Desperado, Spread Attack and Hammer of God got +50% base damage in 0.2.15.","Own skills use proc strength when it is higher: the Overload Pact (+90%) and proc power may join the engine.","High LUK pays twice: in Desperado's damage and in Lethal crit."],
+  know:["Hammer of God stuns: it helps open the stunned-boss bonus (+30%; +50% with Rupture).","The Twin Pact works on basic attacks with a firearm (double hit, and each extra hit triggers procs): that is the path if the engine is basic attack.","If nobody plays the class with the highest multiplier, there may be a bottleneck (range, survival) or free room in the ranking."],
+  test:["Any Rebellion run in Inferno 15.","Freya's Tears: each crit brings the cooldown forward. Fits high LUK."],
+  other:"The Gunslinger's only class."},
+ {eng:"Desperado EX en nivel extremo, con SUE alta para el daño y para el crítico Letal.",
+  attrs:"FUE y SUE (Desperado usa 0,5 FUE + 0,5 SUE), DES de 190 o más como en las builds de arriba.",
+  route:"Sin datos.",
+  why:["Clase ×2,5, el mayor multiplicador del juego (era ×1,15), y ninguna partida de arriba analizada.","Desperado, Spread Attack y Hammer of God ganaron +50% de daño base en el 0.2.15.","Las habilidades propias usan la fuerza de proc cuando es mayor: el Pacto de Sobrecarga (+90%) y el poder de proc pueden entrar en el motor.","La SUE alta sirve dos veces: en el daño de Desperado y en el crítico Letal."],
+  know:["Hammer of God aturde: ayuda a abrir el bono de jefe aturdido (+30%; +50% con la Ruptura).","El Pacto de los Gemelos vale para el básico con arma de fuego (golpe doble, y cada golpe extra lanza los procs): es el camino si el motor es el básico.","Si nadie usa la clase con el mayor multiplicador, puede haber un cuello de botella (alcance, supervivencia) o espacio libre en el ranking."],
+  test:["Cualquier partida de Rebellion en Infierno 15.","Lágrimas de Freya: cada crítico adelanta la recarga. Encaja con SUE alta."],
+  other:"Clase única del Pistolero."}]},
+
+{c:"Ninja",job:"Kagerou / Oboro",ids:"kagerou mirror_image ninja_aura ninja_aura_x left_hand_mastery throw_kunai throw_shuriken signum_crucis vampire_blood diabolus_venom blood agony grace",mult:1.2,conf:"est",src:[["Midgard Survivors Guide",G2+"kagerou/advanced/"]],
+ skills:["Mirror Image EX","Left Hand Mastery","Ninja Aura EX","Signum Crucis (Plagiarism)","Throw Kunai EX / Throw Shuriken EX"],
+ pacts:["blood","agony","grace"],kafra:["pride","doom"],foods:["mastela_wine","steamed_tongue","immortal_stew"],
+ sets:[["diabolus_venom",2,"on"],["vampire_blood",4,"test"]],
+ gear:["Duas armas (Left Hand Mastery)","Diabolus Manteau + Diabolus Ring","Argiope na arma","Eddga (queimadura)","Wings of Hel +10","Pipe","Odin's Blessing"],
+ pet:"Fallen Randgris",petC:1,
+ L:[{eng:"Sangramento dos arremessos, multiplicado pelas sombras do Mirror Image EX, pela Agonia e pela corrosão.",
+  attrs:"SOR, AGI e DES sem limite; nunca INT.",
+  route:"Rota escura: o Kagerou rank 1 do Festival fez 13 Pactos de Hel.",
+  why:["No guia avançado, o sangramento faz de 78% a 96% do dano.","Arremessos ganham +20% por sombra do Mirror Image EX, e isso cresce com níveis extras.","Sangramento guarda 45% do golpe e estoura ×2 no 5º corte. O Pacto de Sangue faz o básico sangrar 30% das vezes e o sangramento bater +60%.","Agonia: com sangramento e queimadura (ninjutsu de fogo ou Eddga), ×1,24; com veneno (Argiope) também, ×1,36.","A corrosão do veneno (Argiope + Diabolus Ring) multiplica todo o dano no alvo, inclusive o sangramento."],
+  know:["Classe ×1,2: os fatores de luta (Ymir, Aguante, corrosão) pesam mais que nas classes de multiplicador alto.","O sangramento estoura no 5º corte: confira se o dano em chefes passa de 80%.","Ninjutsus de fogo somam a potência de queimadura."],
+  test:["Sangue Vampírico completo: o sangramento estoura com uma carga a menos e o estouro deixa sangrando quem ele atinge.","Qualquer run de Kagerou ou Oboro em Inferno 15 no patch atual."],
+  other:"Kagerou e Oboro têm o mesmo kit."},
+ {eng:"Bleed from throws, multiplied by Mirror Image EX shadows, Agony and corrosion.",
+  attrs:"LUK, AGI and DEX with no limit; never INT.",
+  route:"Dark route: the Festival rank 1 Kagerou took 13 Hel Pacts.",
+  why:["In the advanced guide, bleed deals 78% to 96% of the damage.","Throws get +20% per Mirror Image EX shadow, and it grows with extra levels.","Bleed stores 45% of the hit and bursts ×2 on the 5th cut. The Blood Pact makes basic attacks bleed 30% of the time and bleed hit +60%.","Agony: with bleed and burn (fire ninjutsu or Eddga), ×1.24; with poison (Argiope) too, ×1.36.","Poison corrosion (Argiope + Diabolus Ring) multiplies all damage on the target, bleed included."],
+  know:["Class ×1.2: fight factors (Ymir, Poise, corrosion) weigh more than for high-multiplier classes.","Bleed bursts on the 5th cut: check that boss damage is above 80%.","Fire ninjutsus add burn potency."],
+  test:["Full Vampire Blood: bleed bursts one stack sooner and the burst makes what it hits bleed.","Any Kagerou or Oboro run in Inferno 15 in the current patch."],
+  other:"Kagerou and Oboro share the same kit."},
+ {eng:"Sangrado de los lanzamientos, multiplicado por las sombras de Mirror Image EX, la Agonía y la corrosión.",
+  attrs:"SUE, AGI y DES sin límite; nunca INT.",
+  route:"Ruta oscura: el Kagerou rank 1 del Festival hizo 13 Pactos de Hel.",
+  why:["En la guía avanzada, el sangrado hace del 78% al 96% del daño.","Los lanzamientos ganan +20% por sombra de Mirror Image EX, y crece con niveles extra.","El sangrado guarda el 45% del golpe y revienta ×2 en el 5º corte. El Pacto de Sangre hace que el básico sangre el 30% de las veces y que el sangrado pegue +60%.","Agonía: con sangrado y quemadura (ninjutsu de fuego o Eddga), ×1,24; con veneno (Argiope) también, ×1,36.","La corrosión del veneno (Argiope + Diabolus Ring) multiplica todo el daño en el objetivo, incluido el sangrado."],
+  know:["Clase ×1,2: los factores de pelea (Ymir, Aguante, corrosión) pesan más que en las clases de multiplicador alto.","El sangrado revienta en el 5º corte: revisa que el daño en jefes pase del 80%.","Los ninjutsus de fuego suman la potencia de quemadura."],
+  test:["Sangre Vampírica completa: el sangrado revienta con una carga menos y el reventón deja sangrando a quien alcanza.","Cualquier partida de Kagerou u Oboro en Infierno 15 en el parche actual."],
+  other:"Kagerou y Oboro tienen el mismo kit."}]},
+
+{c:"Taekwon",job:"Star Gladiator",ids:"star_gladiator flying_kick flying_kick_x tornado_kick tornado_kick_x union signum_crucis overload",mult:1.4,conf:"teste",src:[],
+ skills:["Flying Side Kick EX","Tornado Kick EX","Union of the Sun, Moon and Stars","Signum Crucis (Plagiarism)"],
+ pacts:["grace","overload","rupture"],kafra:["pride"],foods:["mastela_wine","hwergelmir_tonic","siroma_tea"],
+ sets:[["odin_grace",4,"test"]],
+ gear:["Wings of Hel +10","Pipe","Odin Mask + Odin's Blessing + Odin's Mantle + Boots of Odin","Elven Ears","Kathryne Keyron"],
+ pet:"Fallen Randgris",petC:1,
+ L:[{eng:"Chutes de postura com a União do Sol, da Lua e das Estrelas, que cresce com a DES.",
+  attrs:"DES alta (União), FOR e AGI (Flying Side Kick e Tornado Kick usam 0,5 FOR + 0,5 AGI).",
+  route:"Sem dado.",
+  why:["Classe ×1,4 e nenhuma build de topo vista.","A União cresce com a DES de quem lança, o mesmo abuso de DES das builds de cura que bate.","Chance de postura acima de 100% vira dano no chute.","Os chutes usam a força de proc quando ela é maior que a da habilidade: o Pacto da Sobrecarga (+90%) pode entrar."],
+  know:["Risco do patch: o modo buff_v2, pronto no código e desligado, trocaria a DES pelo nível base no dano da União.","O Mastela e o conjunto de Odin só fazem sentido se a União contar como buff no dano: confira na calculadora."],
+  test:["Qualquer build de Star Gladiator em Inferno 15.","Se os chutes ganham com a Sobrecarga."],
+  other:"Soul Linker: também ×1,4. Os espíritos crescem com a DES e o Soul Link usa INT. Tem menos alavancas conhecidas; também é ponto para teste."},
+ {eng:"Stance kicks with the Union of the Sun, Moon and Stars, which grows with DEX.",
+  attrs:"High DEX (Union), STR and AGI (Flying Side Kick and Tornado Kick use 0.5 STR + 0.5 AGI).",
+  route:"No data.",
+  why:["Class ×1.4 and no top build seen.","Union grows with the caster's DEX, the same DEX abuse as the heal-burst builds.","Stance chance above 100% turns into kick damage.","Kicks use proc strength when it is higher than the skill's: the Overload Pact (+90%) may apply."],
+  know:["Patch risk: the buff_v2 mode, ready in the code and turned off, would swap DEX for base level in Union damage.","Mastela and the Odin set only make sense if Union counts as a buff for damage: check in the calculator."],
+  test:["Any Star Gladiator build in Inferno 15.","Whether kicks gain from Overload."],
+  other:"Soul Linker: also ×1.4. Spirits grow with DEX and Soul Link uses INT. It has fewer known levers; also a test point."},
+ {eng:"Patadas de postura con la Unión del Sol, la Luna y las Estrellas, que crece con la DES.",
+  attrs:"DES alta (Unión), FUE y AGI (Flying Side Kick y Tornado Kick usan 0,5 FUE + 0,5 AGI).",
+  route:"Sin datos.",
+  why:["Clase ×1,4 y ninguna build de arriba vista.","La Unión crece con la DES de quien la lanza, el mismo abuso de DES de las builds de curación que pega.","La probabilidad de postura por encima de 100% se vuelve daño en la patada.","Las patadas usan la fuerza de proc cuando es mayor que la de la habilidad: el Pacto de Sobrecarga (+90%) puede entrar."],
+  know:["Riesgo del parche: el modo buff_v2, listo en el código y apagado, cambiaría la DES por el nivel base en el daño de la Unión.","El Mastela y el conjunto de Odín solo tienen sentido si la Unión cuenta como buff en el daño: revísalo en la calculadora."],
+  test:["Cualquier build de Star Gladiator en Infierno 15.","Si las patadas ganan con la Sobrecarga."],
+  other:"Soul Linker: también ×1,4. Los espíritus crecen con la DES y Soul Link usa INT. Tiene menos palancas conocidas; también es punto de prueba."}]},
+
+{c:"Doram",job:"Spirit Handler",ids:"spirit_handler scar_of_tarou scar_of_tarou_x picky_peck picky_peck_x bunch_of_shrimp bunch_of_shrimp_x signum_crucis lich_wand paracelsus_lab ork_hero pack bond honey_pastry",mult:1.5,conf:"est",src:[["Midgard Survivors Guide",G2+"spirit_handler/advanced/"]],
+ skills:["Scar of Tarou EX 201","Picky Peck EX","Bunch of Shrimp EX","Signum Crucis (Plagiarism)"],
+ pacts:["grace","pack","bond"],kafra:["pride"],foods:["honey_pastry","mastela_wine","hwergelmir_tonic"],
+ sets:[["odin_grace",4,"on"],["paracelsus_lab",2,"test"]],
+ gear:["Lich's Bone Wand","Golden Thief Bug Shell","Odin Mask + Odin's Blessing + Odin's Mantle + Boots of Odin","Wings of Hel +10","Pipe","Bigfoot / Osiris / Matyr (dano de invocação)"],
+ pet:"Orc Hero",
+ L:[{eng:"Animais e espíritos (Scar of Tarou EX, Picky Peck EX) com os baldes de invocação e o Pacto do Vínculo.",
+  attrs:"DES 239, INT 154 no guia. Os animais usam a maior entre FOR e INT; Spirit of Sea e Tuna Party usam INT.",
+  route:"Sem dado de run. Altares de Niflheim dão +30% de dano de invocação.",
+  why:["No guia avançado: Scar of Tarou 56%, Lich's Bone Wand 27%, Picky Peck 16% do dano.","Os animais têm passo 0,15, que o 0.2.15 dobra no dano (0,3 por passo).","Espíritos contam como invocação: Pastor, Matilha (+1 espírito e +25%), Honey Pastry (+50%), cartas de invocação e ×1,5 em chefes.","Troca nossa em cima do guia: Vínculo no lugar do Pastor. Invocações ×2,1 em chefes e elites e cura por golpe; é o pacto de invocação que mais rende no chefe (ver o Creator)."],
+  know:["Classe ×1,5.","DES alta também vira dano pela duração acima do teto.","Receita de chefe do Creator: Orgulho dos MVPs sem Sentença de Morte, Golden Thief Bug Shell e Orc Hero."],
+  test:["Laboratório de Paracelso (Embryo + Paracelsus Coat): +1 invocação por habilidade e invocações +50%.","Se os animais escalam melhor com INT ou com FOR na prática."],
+  other:"Classe única do Doram."},
+ {eng:"Animals and spirits (Scar of Tarou EX, Picky Peck EX) with the summon buckets and the Bond Pact.",
+  attrs:"DEX 239, INT 154 in the guide. Animals use the higher of STR and INT; Spirit of Sea and Tuna Party use INT.",
+  route:"No run data. Niflheim altars give +30% summon damage.",
+  why:["In the advanced guide: Scar of Tarou 56%, Lich's Bone Wand 27%, Picky Peck 16% of the damage.","Animals have a 0.15 step, which 0.2.15 doubles for damage (0.3 per step).","Spirits count as summons: Shepherd, Pack (+1 spirit and +25%), Honey Pastry (+50%), summon cards and ×1.5 on bosses.","Our change to the guide: Bond instead of Shepherd. Summons ×2.1 on bosses and elites and healing per hit; it is the summon pact that pays most on bosses (see Creator)."],
+  know:["Class ×1.5.","High DEX also turns into damage through duration above the cap.","Creator's boss recipe: MVP Pride without Death Sentence, Golden Thief Bug Shell and Orc Hero."],
+  test:["Paracelsus Lab (Embryo + Paracelsus Coat): +1 summon per skill and summons +50%.","Whether animals scale better with INT or STR in practice."],
+  other:"The Doram's only class."},
+ {eng:"Animales y espíritus (Scar of Tarou EX, Picky Peck EX) con los baldes de invocación y el Pacto del Vínculo.",
+  attrs:"DES 239, INT 154 en la guía. Los animales usan la mayor entre FUE e INT; Spirit of Sea y Tuna Party usan INT.",
+  route:"Sin datos de partida. Los altares de Niflheim dan +30% de daño de invocación.",
+  why:["En la guía avanzada: Scar of Tarou 56%, Lich's Bone Wand 27%, Picky Peck 16% del daño.","Los animales tienen paso 0,15, que el 0.2.15 duplica en el daño (0,3 por paso).","Los espíritus cuentan como invocación: Pastor, Manada (+1 espíritu y +25%), Honey Pastry (+50%), cartas de invocación y ×1,5 en jefes.","Cambio nuestro sobre la guía: Vínculo en lugar del Pastor. Invocaciones ×2,1 en jefes y élites y curación por golpe; es el pacto de invocación que más rinde en el jefe (ver el Creator)."],
+  know:["Clase ×1,5.","La DES alta también se vuelve daño por la duración por encima del tope.","Receta de jefe del Creator: Orgullo de los MVP sin Sentencia de muerte, Golden Thief Bug Shell y Orc Hero."],
+  test:["Laboratorio de Paracelso (Embryo + Paracelsus Coat): +1 invocación por habilidad e invocaciones +50%.","Si los animales escalan mejor con INT o con FUE en la práctica."],
+  other:"Clase única del Doram."}]},
+
+{c:"Super Novice",job:"Super Novice",ids:"super_novice double_strafe double_strafe_x owls_eye signum_crucis meltdown archdam_card arrow_shower knight_of_windstorm ballista affinity obsession devotion",mult:1,conf:"teste",src:[],
+ skills:["Double Strafe EX (motor)","Owl's Eye (multiplicadora 1)","Signum Crucis (multiplicadora 2, própria)","Meltdown (Plagiarism: Archdam Card)","Arrow Shower EX","Blessing"],
+ pacts:["affinity","obsession","devotion"],kafra:["pride","doom"],foods:["hwergelmir_tonic","mastela_wine","immortal_stew"],
+ sets:[["morpheus_dream",4,"test"]],
+ gear:["Hunter Bow (Stormy Knight + Vanberk)","Ballista","Bradium Armor","Wings of Hel +10","Pipe","Flechas de Vento"],
+ pet:"Stormy Knight",
+ L:[{eng:"Double Strafe EX do Arqueiro (o motor de habilidade base com o maior passo), com o combo de gelo da Gypsy.",
+  attrs:"FOR (flechas só usam FOR), DES de 190 ou mais, SOR para o crítico.",
+  route:"Sem dado.",
+  why:["O Super Novice monta o próprio kit com habilidades das classes base. Double Strafe EX e Owl's Eye estão nele, e as flechas EX têm passo 2,0 no dano (o padrão é 0,2).","Só 2 habilidades multiplicadoras: Owl's Eye (dano de flecha) e Signum Crucis. A cópia de Plagiarism fica livre para o Meltdown, que também multiplica.","O combo de gelo não depende da classe: mascote Stormy Knight (Storm Gust a cada 8 s) e flechas de Vento dão ×1,75 no chefe congelado, mais a Afinidade.","Uma habilidade de ataque principal: Obsessão (40% de lançar duas vezes) e Devoção (espaços livres viram dano de habilidade) rendem nela."],
+  know:["A Graça não vale nas habilidades próprias do Super Novice, só na cópia. Por isso ela sai e a Afinidade entra.","Sem multiplicador de classe (×1). É a classe com menos teto; vale pela liberdade de montar o kit.","Até 6 ativas e 6 passivas, sem segunda classe nem renascimento."],
+  test:["Signum copiado (com Graça) contra Signum próprio + Meltdown copiado.","Sonho de Morfeu com a Glacial, como na Gypsy."],
+  other:"Classe única."},
+ {eng:"The Archer's Double Strafe EX (the base-class skill engine with the biggest step), with the Gypsy's ice combo.",
+  attrs:"STR (arrows only use STR), DEX 190 or more, LUK for crit.",
+  route:"No data.",
+  why:["The Super Novice builds its own kit from base-class skills. Double Strafe EX and Owl's Eye are in it, and EX arrows have a 2.0 step for damage (the default is 0.2).","Only 2 multiplier skills: Owl's Eye (arrow damage) and Signum Crucis. The Plagiarism copy stays free for Meltdown, which also multiplies.","The ice combo does not depend on class: the Stormy Knight pet (Storm Gust every 8 s) and Wind arrows give ×1.75 on a frozen boss, plus Affinity.","One main attack skill: Obsession (40% chance to cast twice) and Devotion (free slots become skill damage) pay on it."],
+  know:["Grace does not apply to the Super Novice's own skills, only to the copy. That is why it leaves and Affinity comes in.","No class multiplier (×1). It is the class with the lowest ceiling; its value is the freedom to build the kit.","Up to 6 actives and 6 passives, no second class or rebirth."],
+  test:["Copied Signum (with Grace) against own Signum + copied Meltdown.","Morpheus's Dream with Glacial, as on the Gypsy."],
+  other:"Single class."},
+ {eng:"Double Strafe EX del Arquero (el motor de habilidad base con el mayor paso), con el combo de hielo de la Gypsy.",
+  attrs:"FUE (las flechas solo usan FUE), DES de 190 o más, SUE para el crítico.",
+  route:"Sin datos.",
+  why:["El Super Novice arma su propio kit con habilidades de las clases base. Double Strafe EX y Owl's Eye están en él, y las flechas EX tienen paso 2,0 en el daño (el estándar es 0,2).","Solo 2 habilidades multiplicadoras: Owl's Eye (daño de flecha) y Signum Crucis. La copia de Plagiarism queda libre para el Meltdown, que también multiplica.","El combo de hielo no depende de la clase: la mascota Stormy Knight (Storm Gust cada 8 s) y las flechas de Viento dan ×1,75 en el jefe congelado, más la Afinidad.","Una habilidad de ataque principal: la Obsesión (40% de lanzar dos veces) y la Devoción (los espacios libres se vuelven daño de habilidad) rinden en ella."],
+  know:["La Gracia no vale en las habilidades propias del Super Novice, solo en la copia. Por eso sale y entra la Afinidad.","Sin multiplicador de clase (×1). Es la clase con menos techo; vale por la libertad de armar el kit.","Hasta 6 activas y 6 pasivas, sin segunda clase ni renacimiento."],
+  test:["Signum copiado (con Gracia) contra Signum propio + Meltdown copiado.","Sueño de Morfeo con el Glacial, como en la Gypsy."],
+  other:"Clase única."}]}
+];
+const TOP_UI=[
+{title:"Escolha a classe",conf:{conf:"conferida: run real",est:"estimada: guia público + nossa base",teste:"ponto para teste: só o código"},mult:"Multiplicador da classe",engine:"Motor",skills:"Habilidades",pacts:"Pactos",kafra:"Kafra",foods:"Comidas",cards:"Equipamento e cartas",pet:"Mascote",petC:"o mais comum nas builds de topo",sets:"Conjuntos",setOn:"ligado",setTest:"para testar",pcs:n=>n+" peças",attrs:"Atributos",route:"Rota",why:"Por que é a melhor",know:"Para saber",test:"Pontos para teste",other:"E a outra classe?",src:"Fonte",noSrc:"Sem build publicada: montada a partir do código do jogo.",patch:p=>"Patch "+p,lead:"Uma build por classe: a de maior dano contra chefe que conseguimos sustentar com as runs analisadas, os guias públicos e o código do jogo."},
+{title:"Pick a class",conf:{conf:"verified: real run",est:"estimated: public guide + our base",teste:"test point: code only"},mult:"Class multiplier",engine:"Engine",skills:"Skills",pacts:"Pacts",kafra:"Kafra",foods:"Food",cards:"Gear and cards",pet:"Pet",petC:"the most common in top builds",sets:"Sets",setOn:"active",setTest:"to test",pcs:n=>n+" pieces",attrs:"Stats",route:"Route",why:"Why it is the best",know:"Good to know",test:"Test points",other:"What about the other class?",src:"Source",noSrc:"No published build: put together from the game code.",patch:p=>"Patch "+p,lead:"One build per class: the highest boss damage we can back with analysed runs, public guides and the game code."},
+{title:"Elige la clase",conf:{conf:"comprobada: partida real",est:"estimada: guía pública + nuestra base",teste:"punto de prueba: solo el código"},mult:"Multiplicador de la clase",engine:"Motor",skills:"Habilidades",pacts:"Pactos",kafra:"Kafra",foods:"Comidas",cards:"Equipo y cartas",pet:"Mascota",petC:"la más común en las builds de arriba",sets:"Conjuntos",setOn:"activo",setTest:"para probar",pcs:n=>n+" piezas",attrs:"Atributos",route:"Ruta",why:"Por qué es la mejor",know:"Para saber",test:"Puntos de prueba",other:"¿Y la otra clase?",src:"Fuente",noSrc:"Sin build publicada: armada a partir del código del juego.",patch:p=>"Parche "+p,lead:"Una build por clase: la de mayor daño contra jefe que podemos sostener con las partidas analizadas, las guías públicas y el código del juego."}
+];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1535,13 +1863,33 @@ function renderSrc(){
 const MORE_OLD={"Rebellion":1.15};
 function renderCls(){const T=t();$("#clsRows").innerHTML=DATA.classes.map(c=>{const m=c.more;return `<tr><td>${esc(c.base)}</td><td>${esc(c.job)}</td><td class="n">+${Math.round(c.bonus*100)}%</td><td class="n"${m>=1.5?' style="color:var(--accent);font-weight:600"':""}>×${fmt(m)}${MORE_OLD[c.job]?` <span class="st st-mudou">${T.was} ×${fmt(MORE_OLD[c.job])}</span>`:""}</td></tr>`}).join("")}
 
-/* builds */
-function renderJobs(){const f=$("#jf").value,T=t(),sel=$("#jc"),cv=sel.value,cn=c=>T.cls[c]||c;
-const cs=[...new Set(C().JOBS.map(j=>j.c))].sort((x,y)=>cn(x).localeCompare(cn(y),LANG));
-sel.innerHTML=`<option value="">${T.allCls}</option>`+cs.map(c=>`<option value="${esc(c)}">${esc(cn(c))}</option>`).join("");sel.value=cs.includes(cv)?cv:"";const k=sel.value;
-$("#buildCards").innerHTML=(C().JOBS.filter(j=>(!f||j.st===f)&&(!k||j.c===k)).map(j=>j.st==="guia"?`<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(j.j)}</h3><span class="st st-conf">${j.share?T.shared:T.pub}</span></div><div class="note">${esc(cn(j.c))} · ${esc(j.lv)} · ${T.madeIn} ${esc(LANG==="en"?j.pat.replace(" a "," to "):j.pat)}</div><ul><li><b>${T.core}</b> ${esc(j.core)}</li><li><b>${T.pacts}</b> ${esc(j.pac)}</li><li><b>${T.attrs}</b> ${esc(j.at)}</li><li><b>${T.dmgFrom}</b> ${esc(j.dano)}</li></ul><p class="note" style="margin-top:8px"><b style="color:var(--accent)">${T.inCode}</b> ${esc(j.cod)}</p>${j.rec?`<div style="margin-top:10px;padding:8px 12px;border-left:3px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--accent) 7%,transparent)"><b style="color:var(--accent)">${T.rec}</b><ol style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.5">${j.rec.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}<p class="note"><a href="${j.u}" target="_blank" rel="noopener">${j.share?T.openBuild:T.openGuide}</a></p></div>`
-:`<div class="panel dashed"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(j.j)}</h3><span class="st st-teste">${T.test}</span></div><div class="note">${esc(cn(j.c))} · ${T.noBuild}</div><ul><li><b>${T.start}</b> ${esc(j.core)}</li></ul><p class="note" style="margin-top:8px"><b style="color:var(--accent)">${T.suggest}</b> ${esc(j.cod)}</p></div>`).join(""))||`<p class="note">${T.none}</p>`}
-$("#jf").oninput=renderJobs;$("#jc").oninput=renderJobs;
+/* top builds */
+const TOP_TR={"(lançado pelas cartas)":["(cast by cards)","(lanzado por las cartas)"],"(própria)":["(own)","(propia)"],"(nível extremo)":["(extreme level)","(nivel extremo)"],"(motor)":["(engine)","(motor)"],"(multiplicadora 1)":["(multiplier 1)","(multiplicadora 1)"],"(multiplicadora 2, própria)":["(multiplier 2, own)","(multiplicadora 2, propia)"],"(315% a 407%)":["(315% to 407%)","(315% a 407%)"],"(refino alto)":["(high refine)","(refinado alto)"],"(lendária)":["(legendary)","(legendaria)"],"Arma com Mastering Card":["Weapon with Mastering Card","Arma con Mastering Card"],"Arma +10 (4 Argiope eternas, grau S)":["Weapon +10 (4 eternal Argiope, grade S)","Arma +10 (4 Argiope eternas, grado S)"],"Duas armas (Left Hand Mastery)":["Two weapons (Left Hand Mastery)","Dos armas (Left Hand Mastery)"],"Argiope na arma":["Argiope on the weapon","Argiope en el arma"],"Eddga (queimadura)":["Eddga (burn)","Eddga (quemadura)"],"Flechas de Vento":["Wind arrows","Flechas de Viento"],"(dano de invocação)":["(summon damage)","(daño de invocación)"]};
+let TOP_SEL=store.get("mdps_top",null);
+function renderTop(){const li=LANG==="en"?1:LANG==="es"?2:0,U=TOP_UI[li],T=t(),cn=c=>T.cls[c]||c,N=TOPN;
+const tr=x=>{let y=x;if(li)for(const k in TOP_TR)y=y.split(k).join(TOP_TR[k][li-1]);return y.split("Wings of Hel").join(N.wings[li])},trp=x=>li?x:x.split("Wings of Hel").join(N.wings[0]);
+if(!TOP.some(b=>b.c===TOP_SEL))TOP_SEL=TOP[0].c;
+const cc={conf:"st-conf",est:"st-mudou",teste:"st-teste"};
+$("#topLead").textContent=U.lead;
+$("#topNav").innerHTML=TOP.map(b=>`<button type="button" class="btn${b.c===TOP_SEL?" pri":""}" data-top="${esc(b.c)}" aria-pressed="${b.c===TOP_SEL}">${esc(cn(b.c))}<span style="display:block;font-weight:400;font-size:11px;opacity:.8">${esc(b.job)}</span></button>`).join("");
+const b=TOP.find(x=>x.c===TOP_SEL),L=b.L[li],nm=(g,k)=>N[g][k][li];
+const ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>`,box=(h,body,full)=>`<div class="panel"${full?' style="grid-column:1/-1"':""}><h4 style="margin:0 0 6px">${h}</h4>${body}</div>`;
+const sets=b.sets.map(([k,n,st])=>`${esc(nm("set",k))} <span class="note">(${U.pcs(n)})</span> <span class="st ${st==="on"?"st-conf":"st-teste"}">${st==="on"?U.setOn:U.setTest}</span>`);
+$("#topCard").innerHTML=`<div class="panel" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><h3 style="margin:0">${esc(b.job)} <span class="note" style="font-weight:400">· ${esc(cn(b.c))}</span></h3><div class="note">${U.patch(TOP_PATCH)} · ${U.mult} ×${fmt(b.mult)}</div></div><span class="st ${cc[b.conf]}">${esc(U.conf[b.conf])}</span></div>
+<p style="margin:10px 0 0;font-size:15px"><b style="color:var(--accent)">${U.engine}:</b> ${esc(L.eng)}</p></div>
+<div class="cards3">
+${box(U.skills,ul(b.skills.map(x=>esc(tr(x)))))}
+${box(U.pacts+" · "+U.kafra,ul(b.pacts.map(k=>esc(nm("pact",k)))).replace("</ul>","")+b.kafra.map(k=>`<li><b>${esc(nm("kafra",k))}</b></li>`).join("")+"</ul>")}
+${box(U.foods,ul(b.foods.map(k=>`<b>${esc(nm("food",k))}</b> <span class="note">${esc(N.foodFx[k][li])}</span>`)))}
+${box(U.sets,ul(sets))}
+${box(U.cards,ul(b.gear.map(x=>esc(tr(x))))+`<p class="note" style="margin:6px 0 0"><b>${U.pet}:</b> ${esc(b.pet)}${b.petC?` (${esc(U.petC)})`:""}</p>`)}
+${box(U.attrs+" · "+U.route,`<p style="margin:0;font-size:13.5px">${esc(L.attrs)}</p><p class="note" style="margin:6px 0 0">${esc(L.route)}</p>`)}
+${box(U.why,`<ol style="margin:0;padding-left:20px;font-size:13.5px;line-height:1.5">${L.why.map(x=>`<li>${esc(trp(x))}</li>`).join("")}</ol>`,1)}
+${box(U.know,ul(L.know.map(x=>esc(trp(x)))))}
+${box(U.test,ul(L.test.map(x=>esc(trp(x))))+`<p class="note" style="margin:8px 0 0"><b>${U.other}</b> ${esc(L.other)}</p>`)}
+</div>
+<p class="note" style="margin-top:10px"><b>${U.src}:</b> ${b.src.length?b.src.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(" · "):esc(U.noSrc)}</p>`}
+$("#topNav").addEventListener("click",e=>{const x=e.target.closest("[data-top]");if(!x)return;TOP_SEL=x.dataset.top;store.set("mdps_top",TOP_SEL);renderTop()});
 function renderMisc(){const T=t(),c=C();
 $("#patterns").innerHTML=c.PATTERNS.map(p=>`<li>${esc(p)}</li>`).join("");
 $("#forumRows").innerHTML=c.FORUM.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="st ${r[2]==="bom"?"st-conf":r[2]==="aviso"?"st-mudou":"st-falta"}">${T.forum[r[2]]}</span></td></tr>`).join("");
@@ -1656,7 +2004,7 @@ function setLang(l){
   document.documentElement.lang=LOC[LANG];document.title=t().title;
   $$(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===LANG));
   applyStatic();fillSrcSelects();fillCls();
-  renderFinds();renderPipe();renderCaps();renderSrc();renderCls();renderJobs();renderMisc();renderSaved();renderOldNotes();render();renderRead();
+  renderFinds();renderPipe();renderCaps();renderSrc();renderCls();renderTop();renderMisc();renderSaved();renderOldNotes();render();renderRead();
 }
 $$(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 
@@ -2305,5 +2653,4 @@ function impInit(){
 }
 setLang(LANG);fromHash();impInit();
 </script>
-
 </body></html>
